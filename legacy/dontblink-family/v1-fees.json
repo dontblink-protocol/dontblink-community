@@ -1,17 +1,17 @@
 {
- "capturedAt": 1796579336,
- "block": 131627478,
+ "capturedAt": 1796630137,
+ "block": 132098261,
  "launchpad": "0xF441cc979fa862f2674b9188A7b529caFd3ce204",
  "counts": {
-  "claimable": 696,
-  "nothing": 303,
+  "claimable": 774,
+  "nothing": 225,
   "capped": 0,
   "windowOpen": 0,
   "other": 0
  },
- "wethOutstanding": "1287618904467936033",
- "wethClaimable": "1287618904467936033",
+ "wethOutstanding": "16418791468363860",
+ "wethClaimable": "16418791468363860",
  "wethBricked": "0",
- "devsWithClaimable": 285,
+ "devsWithClaimable": 310,
  "bricked": []
 }
