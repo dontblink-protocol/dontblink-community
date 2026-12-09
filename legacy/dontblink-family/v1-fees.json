@@ -1,6 +1,6 @@
 {
- "capturedAt": 1796791345,
- "block": 133626807,
+ "capturedAt": 1796842213,
+ "block": 134113074,
  "launchpad": "0xF441cc979fa862f2674b9188A7b529caFd3ce204",
  "counts": {
   "claimable": 774,
@@ -9,8 +9,8 @@
   "windowOpen": 0,
   "other": 0
  },
- "wethOutstanding": "21968037089343888",
- "wethClaimable": "21968037089343888",
+ "wethOutstanding": "28143310812677584",
+ "wethClaimable": "28143310812677584",
  "wethBricked": "0",
  "devsWithClaimable": 310,
  "bricked": []
