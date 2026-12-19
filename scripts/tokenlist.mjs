@@ -13,6 +13,7 @@
 // 混进去会让整份清单被拒收 —— 宁可少收几枚，也不能让整份废掉。
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { toChecksum } from './lib/keccak.mjs'
+import { parseImageDataUri, imageFileName, removeUnsafeGeneratedImages } from './lib/safe-image.mjs'
 
 const ORIGIN = 'https://dontblink.community'
 const CHAIN_ID = 4663
@@ -36,8 +37,11 @@ const clampName = (s) => String(s || '').replace(/[\x00-\x1f]/g, '').trim().slic
 const ours = JSON.parse(await readFile('data/ours.json', 'utf8'))
 
 await mkdir('logos', { recursive: true })
+// 旧版本按 MIME 原样定扩展名，可能已在 logos/ 留下 <address>.html 之类的同源脚本 —— 先清掉
+const purged = await removeUnsafeGeneratedImages('logos')
+if (purged.length) console.log(`logos/: 清除 ${purged.length} 个非图片扩展名的旧生成文件: ${purged.join(', ')}`)
 const tokens = []
-const stats = { total: 0, noPool: 0, badSymbol: 0, noLogo: 0, wroteFile: 0, kept: 0 }
+const stats = { total: 0, noPool: 0, badSymbol: 0, noLogo: 0, badLogo: 0, wroteFile: 0, kept: 0 }
 
 for (const t of ours.tokens) {
   stats.total++
@@ -49,15 +53,17 @@ for (const t of ours.tokens) {
   let logoURI = null
   const raw = String(t.imageUrl || '')
   if (raw.startsWith('data:image/')) {
-    // 内嵌图落成文件 —— data-uri 对外部索引器等于不存在
-    const m = raw.match(/^data:image\/([a-zA-Z]+);base64,(.+)$/)
-    if (m) {
-      const ext = m[1].toLowerCase() === 'jpeg' ? 'jpg' : m[1].toLowerCase()
-      const file = `logos/${addr.toLowerCase()}.${ext}`
-      await writeFile(file, Buffer.from(m[2], 'base64'))
+    // 内嵌图落成文件 —— data-uri 对外部索引器等于不存在。
+    // **只落 png/jpg/webp/gif**：MIME 白名单 + 魔数与声明一致 + 体积上限，不合格就不给 logo。
+    // 扩展名绝不能照搬 MIME —— data:image/html 落成 logos/<address>.html 就是本站同源的脚本。
+    const img = parseImageDataUri(raw)
+    const name = img && imageFileName(addr.toLowerCase(), img.ext)
+    if (name) {
+      const file = `logos/${name}`
+      await writeFile(file, img.bytes)
       logoURI = `${ORIGIN}/${file}`
       stats.wroteFile++
-    }
+    } else stats.badLogo++
   } else if (raw.startsWith('/')) {
     logoURI = ORIGIN + raw          // 站内相对路径 → 绝对 URL（实测 200 image/webp）
   } else if (raw.startsWith('https://')) {
@@ -113,6 +119,6 @@ console.log(`meta/: ${metaWrote} 份`)
 console.log(
   `tokenlist.json: 收录 ${stats.kept}/${stats.total}` +
   ` | 跳过 无池子 ${stats.noPool} / symbol 不合规 ${stats.badSymbol}` +
-  ` | 落地 logo 文件 ${stats.wroteFile} / 无图 ${stats.noLogo}` +
+  ` | 落地 logo 文件 ${stats.wroteFile} / 无图 ${stats.noLogo}（其中图片不合格被拒 ${stats.badLogo}）` +
   ` | 版本 ${version.major}.${version.minor}.${version.patch}`,
 )

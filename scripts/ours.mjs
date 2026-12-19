@@ -17,6 +17,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { createRpc, validSnapshot } from './lib/indexer-rpc.mjs'
 import { winkLaunch, applyWinkPool, launchProvenance } from './lib/wink-index.mjs'
 import { SC, openedStockCurve, refreshStockCurve, stockCurveDiscoveryPlan, withStockCurveSupply } from './gmgn-api/stock-curve.mjs'
+import { imageFromTokenURI, sanitizeImageRef } from './lib/safe-image.mjs'
 
 // 发射器清单是**唯一来源**：加一种玩法 = 往 scripts/lib/launchers.json 加一条，
 // 不是往这个文件里再写一组常量。对内它是扫描源，对外同一份是 GMGN 的链上快路径。
@@ -242,16 +243,9 @@ function abiStrings(data, n) {
   }
   return out
 }
-/** imageURI 是 data:application/json;base64,{name,symbol,description,image} —— 取里面的 image（本身也是 data URI，≤8KB） */
-function imageFromTokenURI(uri) {
-  try {
-    if (!uri?.startsWith('data:application/json;base64,')) return uri?.startsWith('http') ? uri : null
-    const j = JSON.parse(Buffer.from(uri.slice('data:application/json;base64,'.length), 'base64').toString('utf8'))
-    return typeof j.image === 'string' && j.image.length < 12_000 ? j.image : null
-  } catch {
-    return null
-  }
-}
+// imageURI 是 data:application/json;base64,{name,symbol,description,image} —— 取里面的 image（本身也是 data URI，≤8KB）。
+// imageFromTokenURI 在 lib/safe-image.mjs：发币是无许可的，image 只认 png/jpg/webp/gif（魔数核对、
+// 体积上限）或 http(s) URL；data:image/html、svg、javascript: 之类一律当作没有图。
 const v2From = prevScan.v2 ? Math.max(V2_FROM_BLOCK, prevScan.v2 - OVERLAP) : V2_FROM_BLOCK
 // amend 事件走自己的游标:v2 游标早已越过历史上的 amend 块,没有这条游标就永远补不回
 // 已经错过的改动。首次(prev 里没有 v2meta)从 v2 部署块整段回扫一遍,之后每轮只扫增量。
@@ -753,6 +747,17 @@ if (amended) console.log(`元数据更新落到 ${amended} 枚已知币上`)
 // Recompute even when GT falls back to a carried price; its timestamp remains
 // unchanged. A failed live supply read leaves valuation unknown, never at 1B.
 const list = [...tokens.values()].map(row => withStockCurveSupply(row, head)).filter((t) => !SUPERSEDED.has(t.token)).sort((a, b) => b.createdBlock - a.createdBlock)
+
+// **写出前对 imageUrl 再过一遍闸。** carryPrev 带过来的行不会再经过 imageFromTokenURI ——
+// 修复之前记下的坏值（或别的写入者写进来的）会被无限期携带，而 SPA、seo.mjs、tokenlist.mjs
+// 都直接读这个字段。只放行合格的栅格 data URI、http(s) URL 与站内路径，其余置 null。
+let scrubbedImages = 0
+for (const row of list) {
+  if (row.imageUrl == null) continue
+  const safe = sanitizeImageRef(row.imageUrl)
+  if (safe !== row.imageUrl) { row.imageUrl = safe; scrubbedImages++ }
+}
+if (scrubbedImages) console.log(`imageUrl: ${scrubbedImages} 条不合格的图片引用已置空`)
 
 // 最后一道闸:扫描失败时列表**不许比上一版短**。补回逻辑应该已经保证了这一点,
 // 但这个判断是免费的,而它挡住的是「站上少了几十枚币」这种没人会立刻发现的事故。

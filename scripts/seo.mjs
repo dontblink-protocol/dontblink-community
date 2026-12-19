@@ -16,30 +16,15 @@
 // 每次 cron（跟着 ours.mjs）与每次发版都要跑：模板 index.html 一变（bundle hash 变），全部入口页跟着变。
 import { readFile, writeFile, mkdir, readdir, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
+import { escHtml as esc, renderStub as renderTemplate } from './lib/seo-render.mjs'
+import { parseImageDataUri, imageFileName, removeUnsafeGeneratedImages } from './lib/safe-image.mjs'
 
 const SITE = 'https://dontblink.community'
 const tpl = await readFile('index.html', 'utf8')
 const ours = JSON.parse(await readFile('data/ours.json', 'utf8'))
 
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
-
-/** 把模板里的站点级元信息换成这枚币的。只动 head 里那几行，别的一个字不碰。 */
-function renderStub({ title, description, image, url }) {
-  let h = tpl
-  h = h.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
-  h = h.replace(/(<meta\s+name="description"\s+content=")[^"]*(")/s, `$1${esc(description)}$2`)
-  h = h.replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${esc(title)}$2`)
-  h = h.replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/s, `$1${esc(description)}$2`)
-  h = h.replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${esc(image)}$2`)
-  h = h.replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(title)}$2`)
-  h = h.replace(/(<meta\s+name="twitter:description"\s+content=")[^"]*(")/s, `$1${esc(description)}$2`)
-  h = h.replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${esc(image)}$2`)
-  // canonical + og:url：没有就加在 </head> 前
-  const extra = `<link rel="canonical" href="${esc(url)}" />\n    <meta property="og:url" content="${esc(url)}" />\n  </head>`
-  h = h.replace(/<link rel="canonical"[^>]*>\s*/g, '').replace(/<meta property="og:url"[^>]*>\s*/g, '')
-  h = h.replace('</head>', extra)
-  return h
-}
+/** 转义与 $ 安全替换都在 lib/seo-render.mjs 里（有回归测试），这里只绑定模板。 */
+const renderStub = (fields) => renderTemplate(tpl, fields)
 
 // ---- 清掉上一轮生成的入口页（币可能被 SUPERSEDED 隐掉）----
 for (const dir of ['t', 'curve', 'drop']) {
@@ -48,6 +33,9 @@ for (const dir of ['t', 'curve', 'drop']) {
   }
 }
 await mkdir('img', { recursive: true })
+// 旧版本按 MIME 原样定扩展名，可能已在 img/ 留下 <token>.html/.svg 之类的同源脚本 —— 先清掉
+const purged = await removeUnsafeGeneratedImages('img')
+if (purged.length) console.log(`img/: 清除 ${purged.length} 个非图片扩展名的旧生成文件: ${purged.join(', ')}`)
 
 const urls = [
   { loc: `${SITE}/`, pri: '1.0' },
@@ -57,6 +45,7 @@ const urls = [
 ]
 let stubs = 0
 let imgs = 0
+let rejectedImgs = 0
 for (const t of ours.tokens) {
   const sym = t.symbol || 'token'
   const name = t.name || sym
@@ -69,13 +58,14 @@ for (const t of ours.tokens) {
   let image = `${SITE}/banner-card.png`
   if (t.imageUrl?.startsWith('/')) image = SITE + t.imageUrl
   else if (t.imageUrl?.startsWith('data:image/')) {
-    const m = t.imageUrl.match(/^data:image\/(\w+);base64,(.+)$/)
-    if (m) {
-      const ext = m[1] === 'jpeg' ? 'jpg' : m[1]
-      await writeFile(`img/${t.token}.${ext}`, Buffer.from(m[2], 'base64'))
-      image = `${SITE}/img/${t.token}.${ext}`
+    // 只落 png/jpg/webp/gif，且魔数必须与声明一致、体积有上限；不合格就用默认图，绝不落盘
+    const img = parseImageDataUri(t.imageUrl)
+    const file = img && imageFileName(t.token, img.ext)
+    if (file) {
+      await writeFile(`img/${file}`, img.bytes)
+      image = `${SITE}/img/${file}`
       imgs++
-    }
+    } else rejectedImgs++
   } else if (t.gt?.img?.startsWith('http')) image = t.gt.img
 
   const modeWord =
@@ -107,9 +97,10 @@ for (const t of ours.tokens) {
     let logo = null
     if (t.imageUrl?.startsWith('/')) logo = SITE + t.imageUrl
     else if (t.imageUrl?.startsWith('data:image/')) {
-      const ext = t.imageUrl.match(/^data:image\/(\w+);/)?.[1]
-      const file = `${t.token}.${ext === 'jpeg' ? 'jpg' : ext}`
-      if (existsSync(`img/${file}`)) logo = `${SITE}/img/${file}`
+      // 与上面落盘用同一个校验：不合格的 data URI 不会有 img/ 文件，也就没有 logo
+      const img = parseImageDataUri(t.imageUrl)
+      const file = img && imageFileName(t.token, img.ext)
+      if (file && existsSync(`img/${file}`)) logo = `${SITE}/img/${file}`
     } else if (t.imageUrl?.includes('dontblink.family/api/token-images/')) {
       const hash = t.imageUrl.split('/').pop()
       if (v1imgs.has(`${hash}.webp`)) logo = `${SITE}/legacy/dontblink-family/images/${hash}.webp`
@@ -169,7 +160,7 @@ await writeFile('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap
 // 深链接兜底：必须是**当前** index.html 的副本，否则 /t/… 这类路径会加载旧 bundle
 await writeFile('404.html', tpl)
 
-console.log(`seo: ${stubs} token pages, ${imgs} images, sitemap ${urls.length} urls, 404.html synced`)
+console.log(`seo: ${stubs} token pages, ${imgs} images (${rejectedImgs} rejected), sitemap ${urls.length} urls, 404.html synced`)
 
 // GMGN_API_AFTER_SEO: the existing workflow reruns SEO after rebase, before staging.
 console.log("verified API:", await (await import("./gmgn-api/run.mjs")).updateRegistry());
