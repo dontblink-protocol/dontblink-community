@@ -1,8 +1,8 @@
 {
   "schema": "dontblink.gmgn.install.v1",
   "files": {
-    "scripts/ours.mjs": "f283a175e4dbffc8388a359b0eb5d0b66379e42972d9a9847ef4b2ec68884a5a",
-    "scripts/seo.mjs": "a5eb64ddd17f5c1bf2f149f0532ad8c0a99f7a7b21fafecb6714f43814adfd75",
+    "scripts/ours.mjs": "138f6ca086cb826c1d734925400cfb755c5219d6f3f14e61ad3a1e911eda226a",
+    "scripts/seo.mjs": "b1468ae9dbe664b825ffada2db3dc76373ba5cbf41a14feb09076d156f8224ee",
     ".github/workflows/boards-snapshot.yml": "70488ffb295799b8018e93be1c2e19bc4025b093819b2c36dadc3d5c4cb4b73e"
   }
 }

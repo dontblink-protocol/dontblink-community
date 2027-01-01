@@ -1,0 +1,8 @@
+{
+  "name": "PANGO 196 (Test)",
+  "description": "PANGO 196 Quantum Pangolin 72h Mystery Box & Monotonic Buyback Vault (X Layer Mainnet Test Instance)",
+  "image": "https://raw.githubusercontent.com/wosh1xxs/dontblink-community/release/mini-apps-bd177fa/pango-196/assets/pango-blindbox.png",
+  "external_link": "https://dontblink.community/apps/pango-196",
+  "seller_fee_basis_points": 300,
+  "fee_recipient": "0x231b74cCAa749Fc21D2bE129983efCaBF31f8Ac4"
+}

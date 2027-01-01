@@ -1,0 +1,11 @@
+{
+  "name": "PANGO 196 Mystery Box (Test)",
+  "description": "Unrevealed PANGO 196 Quantum Pangolin Blindbox on X Layer (Chain ID 196).",
+  "image": "https://raw.githubusercontent.com/wosh1xxs/dontblink-community/release/mini-apps-bd177fa/pango-196/assets/pango-blindbox.png",
+  "attributes": [
+    {
+      "trait_type": "Stage",
+      "value": "Unrevealed Blindbox"
+    }
+  ]
+}
