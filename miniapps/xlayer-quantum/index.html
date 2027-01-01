@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>dontblink — X Layer Dual-Mode Quantum Launchpad &amp; 60-OKB Curve</title>
+  <style>
+    :root {
+      --bg: #08090F;
+      --panel: #101320;
+      --panel-2: #15192B;
+      --border: rgba(123, 108, 246, 0.22);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --violet: #7B6CF6;
+      --violet-glow: rgba(123, 108, 246, 0.35);
+      --emerald: #10B981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --danger: #F43F5E;
+      --amber: #F59E0B;
+      --text: #F3F4F8;
+      --muted: #94A3B8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(123, 108, 246, 0.18), transparent 60%),
+        radial-gradient(700px 420px at 90% 5%, rgba(16, 185, 129, 0.12), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    a { color: #A5B4FC; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 18px 60px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 14px 18px; background: rgba(16, 19, 32, 0.85); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px; margin-bottom: 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-dot {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--violet), var(--emerald));
+      display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff;
+      box-shadow: 0 0 24px var(--violet-glow);
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+    .brand small { display: block; color: var(--muted); font-size: 12px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; border: 1px solid var(--border-soft); background: var(--panel-2);
+      color: var(--text);
+    }
+    .pill.emerald { border-color: rgba(16, 185, 129, 0.4); background: var(--emerald-soft); color: #6EE7B7; }
+    .pill.violet { border-color: rgba(123, 108, 246, 0.45); background: rgba(123, 108, 246, 0.16); color: #C4B5FD; }
+    .btn {
+      cursor: pointer; border: none; border-radius: 12px; padding: 10px 16px; font-weight: 600;
+      font-size: 13px; transition: all 0.16s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--violet), #5B4CE6); color: #fff;
+      box-shadow: 0 4px 20px rgba(123, 108, 246, 0.35);
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-emerald {
+      background: linear-gradient(135deg, var(--emerald), #059669); color: #041B14;
+      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.3);
+    }
+    .btn-emerald:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-danger {
+      background: linear-gradient(135deg, #F43F5E, #BE123C); color: #fff;
+    }
+    .btn-ghost {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border-soft);
+    }
+    .btn-ghost:hover { border-color: var(--violet); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Dual-Mode Switch Banner */
+    .mode-switch {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px;
+    }
+    .mode-card {
+      cursor: pointer; padding: 16px 18px; border-radius: 16px; background: var(--panel);
+      border: 1px solid var(--border-soft); transition: all 0.18s ease; position: relative;
+    }
+    .mode-card:hover { border-color: rgba(123, 108, 246, 0.5); }
+    .mode-card.active {
+      border-color: var(--violet); background: linear-gradient(180deg, rgba(123,108,246,0.14), rgba(16,19,32,0.95));
+      box-shadow: 0 0 0 1px rgba(123,108,246,0.3), 0 12px 32px rgba(0,0,0,0.35);
+    }
+    .mode-card.active.v3 {
+      border-color: var(--emerald); background: linear-gradient(180deg, rgba(16,185,129,0.14), rgba(16,19,32,0.95));
+      box-shadow: 0 0 0 1px rgba(16,185,129,0.3), 0 12px 32px rgba(0,0,0,0.35);
+    }
+    .mode-card h2 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mode-card p { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .mode-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+    .grid-main { display: grid; grid-template-columns: 1.28fr 0.92fr; gap: 20px; align-items: start; }
+    @media (max-width: 920px) {
+      .grid-main, .mode-switch { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 0 0 14px; font-size: 15px; font-weight: 700;
+    }
+
+    /* Token lookup bar */
+    .lookup-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .input, select {
+      background: #0A0C16; border: 1px solid var(--border-soft); border-radius: 11px; color: var(--text);
+      padding: 10px 12px; font-size: 13px; width: 100%; outline: none; font-family: inherit;
+    }
+    .input:focus, select:focus { border-color: var(--violet); box-shadow: 0 0 0 2px rgba(123, 108, 246, 0.2); }
+    .mono { font-family: var(--mono); }
+
+    /* Token Hero */
+    .token-hero { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+    .avatar-ring {
+      width: 74px; height: 74px; border-radius: 50%; padding: 3px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--violet), var(--emerald));
+      box-shadow: 0 0 24px rgba(123, 108, 246, 0.4);
+    }
+    .avatar-ring img {
+      width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; background: #0B0D18;
+    }
+    .token-title h3 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .token-addr { font-family: var(--mono); font-size: 12px; color: var(--muted); word-break: break-all; margin-top: 2px; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+    /* Graduation progress */
+    .progress-box {
+      background: var(--panel-2); border: 1px solid var(--border-soft); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;
+    }
+    .progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; margin-bottom: 8px; }
+    .progress-bar-bg {
+      height: 12px; border-radius: 999px; background: #090B13; overflow: hidden; border: 1px solid var(--border-soft);
+    }
+    .progress-bar-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--violet), var(--emerald));
+      transition: width 0.35s ease;
+    }
+    .progress-sub { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; gap: 6px; }
+
+    /* Metrics Grid */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 560px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .stat {
+      background: var(--panel-2); border: 1px solid var(--border-soft); border-radius: 12px; padding: 11px 12px;
+    }
+    .stat label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .stat .val { font-size: 15px; font-weight: 700; font-family: var(--mono); }
+    .stat .sub { font-size: 11px; color: var(--emerald); }
+
+    /* Trade Panel */
+    .tab-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #0A0C16; padding: 4px; border-radius: 12px; margin-bottom: 14px; }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted); font-weight: 700; padding: 9px; border-radius: 9px; cursor: pointer;
+    }
+    .tab-btn.active.buy { background: rgba(16, 185, 129, 0.18); color: #6EE7B7; }
+    .tab-btn.active.sell { background: rgba(244, 63, 94, 0.18); color: #FDA4AF; }
+    .presets { display: flex; gap: 6px; margin: 8px 0 12px; flex-wrap: wrap; }
+    .preset-btn {
+      flex: 1; min-width: 62px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border-soft);
+      border-radius: 8px; padding: 6px 8px; font-size: 12px; cursor: pointer; font-family: var(--mono);
+    }
+    .preset-btn:hover { border-color: var(--violet); color: var(--text); }
+    .quote-box {
+      background: #0A0C16; border: 1px solid var(--border-soft); border-radius: 12px; padding: 12px; margin: 12px 0;
+      font-size: 12.5px;
+    }
+    .quote-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+    .quote-row span:first-child { color: var(--muted); }
+    .status-log {
+      margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 12px; font-family: var(--mono);
+      background: #0A0C16; border: 1px solid var(--border-soft); color: #CBD5E1; word-break: break-all;
+      display: none;
+    }
+    .status-log.show { display: block; }
+    .status-log.ok { border-color: rgba(16,185,129,0.5); color: #6EE7B7; }
+    .status-log.err { border-color: rgba(244,63,94,0.5); color: #FDA4AF; }
+
+    /* Form Grid */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+    .field.full { grid-column: 1 / -1; }
+
+    table.cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.cmp th, table.cmp td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border-soft); }
+    table.cmp th { color: var(--muted); font-weight: 600; }
+
+    footer {
+      margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border-soft);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted);
+    }
+    .hidden { display: none !important; }
+  @media(max-width: 700px){body{overflow-wrap:anywhere} div,section,article,header,main,select,button,input{min-width:0;max-width:100%}table.cmp{table-layout:fixed} table.cmp td,table.cmp th{padding:6px 3px} pre{white-space:pre-wrap} .brand{flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-dot">DB</div>
+        <div>
+          <h1>dontblink × X Layer Quantum Launchpad</h1>
+          <small>Chain ID 196 · NIST FIPS-204 ML-DSA-65 · 0% Token Tax · 0% Graduation Rake</small>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <span class="pill emerald" id="rpcBadge">● X Layer 196 RPC</span>
+        <a class="pill" href="https://dontblink.community" target="_blank" rel="noopener">dontblink.community ↗</a>
+        <a class="pill" href="https://x.com/dontblink_cto?s=11" target="_blank" rel="noopener">X / @dontblink_cto ↗</a>
+        <button class="btn btn-primary" id="connectBtn">连接 OKX Wallet</button>
+      </div>
+    </header>
+
+    <!-- Dual-Mode Launch Switch -->
+    <div class="mode-switch">
+      <div class="mode-card active" id="modeCurve60Btn" onclick="setMode('curve60')">
+        <h2>
+          <span>🚀 60 OKB 内盘募满毕业</span>
+          <span class="pill violet">QuantumBondingCurve60</span>
+        </h2>
+        <p>0 OKB 零成本发币 · 开盘 18.75 OKB FDV (~$1.67K) → 募满 60 OKB 瞬间 0% 抽水自动毕业至 300 OKB FDV (~$26.7K) Uniswap V3 永久锁仓！</p>
+        <div class="mode-tags">
+          <span class="pill emerald">1% 内盘费 (0.5% 创建者 + 0.5% 协议)</span>
+          <span class="pill">0% 毕业抽水</span>
+          <span class="pill">60 WOKB + 200M 永久锁 LP</span>
+        </div>
+      </div>
+      <div class="mode-card" id="modeV3DirectBtn" onclick="setMode('v3direct')">
+        <h2>
+          <span>⚡ 0 OKB 直通 V3 阶梯池</span>
+          <span class="pill emerald">GenesisBundleRouterV2</span>
+        </h2>
+        <p>跳过内盘募资，0 OKB 本金一步直通 3 档单边集中流动性 V3 曲线 (300 OKB FDV 起步，覆盖 1x → 24.5x → 2,980x → ∞)，支持混合买盘垫层与 0.50% 自动回购销毁。</p>
+        <div class="mode-tags">
+          <span class="pill violet">0% 代币转账税</span>
+          <span class="pill">1.00% V3 飞轮 (50% 自动销毁)</span>
+          <span class="pill">ML-DSA-65 后量子印章</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE A: 60 OKB INNER CURVE TRADING & LAUNCH -->
+    <div id="sectionCurve60">
+      <div class="grid-main">
+        <!-- Left Column: Live Token Dashboard + Curve Explorer -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>📡 Chain 196 实时内盘看板</span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <select id="discoveredTokens" style="width:auto;padding:6px 10px;font-size:12px;" onchange="selectDiscoveredToken(this.value)">
+                  <option value="0x7d85C6721f8865151E4644Dfb07494feC291F204">Q60 · Quantum Ignition (...F204)</option>
+                </select>
+                <button class="btn btn-ghost" style="padding:6px 10px;font-size:12px;" onclick="refreshLiveState()">刷新</button>
+              </div>
+            </div>
+
+            <div class="lookup-row">
+              <input class="input mono" id="tokenAddressInput" value="0x7d85C6721f8865151E4644Dfb07494feC291F204" placeholder="输入任意 60-OKB 内盘代币合约地址 (0x...)" style="flex:1;min-width:220px;" />
+              <button class="btn btn-primary" onclick="loadCustomToken()">读取链上状态</button>
+            </div>
+
+            <div class="token-hero">
+              <div class="avatar-ring">
+                <img id="tokenAvatar" src="https://raw.githubusercontent.com/wosh1xxs/dontblink-sdk/feat/xlayer-quantum-launchpad/packages/dontblink-sdk/assets/xlayer-tokens/qcurve60-avatar.png" alt="Token Avatar" />
+              </div>
+              <div class="token-title" style="flex:1;min-width:200px;">
+                <h3>
+                  <span id="tokenName">Quantum Ignition</span>
+                  <span class="pill violet mono" id="tokenSymbol">$Q60</span>
+                </h3>
+                <div class="token-addr" id="tokenAddrDisplay">0x7d85C6721f8865151E4644Dfb07494feC291F204</div>
+                <div class="badges">
+                  <span class="pill emerald" id="oklinkBadge">✓ OKLink Verified</span>
+                  <span class="pill violet" id="pqBadge">🛡️ ML-DSA-65 Sealed</span>
+                  <a class="pill" id="oklinkLink" href="https://www.oklink.com/x-layer/address/0x7d85C6721f8865151E4644Dfb07494feC291F204" target="_blank" rel="noopener">OKLink ↗</a>
+                  <a class="pill" id="sourcifyLink" href="https://repo.sourcify.dev/196/0x7d85C6721f8865151E4644Dfb07494feC291F204" target="_blank" rel="noopener">Sourcify ↗</a>
+                </div>
+              </div>
+            </div>
+
+            <p id="tokenDesc" style="margin:0 0 14px;font-size:12.5px;color:var(--muted);"></p>
+
+            <!-- 60 OKB Graduation Progress -->
+            <div class="progress-box">
+              <div class="progress-top">
+                <strong id="gradStatusLabel">🔥 内盘募资进度 (0 → 60.00 OKB 毕业)</strong>
+                <span class="mono" style="color:#6EE7B7;font-weight:700;" id="progressText">0.0000 / 60.00 OKB (0.00%)</span>
+              </div>
+              <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBarFill"></div>
+              </div>
+              <div class="progress-sub">
+                <span id="tokensSoldText">已售: 0 / 800,000,000 (80% 内盘)</span>
+                <span id="remainingOkbText">距自动毕业还需: 60.0000 OKB</span>
+              </div>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat">
+                <label>实时 FDV (18.75 → 300 OKB)</label>
+                <div class="val" id="statFdvOkb">18.75 OKB</div>
+                <div class="sub" id="statFdvUsd">≈ $1,669 → $26,700</div>
+              </div>
+              <div class="stat">
+                <label>当前单价 (OKB / Token)</label>
+                <div class="val" id="statSpotPrice">1.875e-8</div>
+                <div class="sub">毕业无缝 0.00% 价差</div>
+              </div>
+              <div class="stat">
+                <label>累计成交额 / 笔数</label>
+                <div class="val" id="statVolume">0.0000 OKB</div>
+                <div class="sub" id="statTrades">0 笔交易 · 1% 手续费</div>
+              </div>
+              <div class="stat">
+                <label>毕业锁仓流动性</label>
+                <div class="val">60 OKB + 200M</div>
+                <div class="sub">0% 抽水 · QuantumLpVault</div>
+              </div>
+              <div class="stat">
+                <label>V3 毕业池状态</label>
+                <div class="val" id="statGradPool">内盘交易中</div>
+                <div class="sub" id="statGradTier">首选 1.00% 费率档</div>
+              </div>
+              <div class="stat">
+                <label>你的持仓 / OKB 余额</label>
+                <div class="val" id="statUserTokenBal">--</div>
+                <div class="sub" id="statUserOkbBal">未连接钱包</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Launch New 60-OKB Token Card -->
+          <div class="card">
+            <div class="card-title">
+              <span>✨ 0 OKB 零门槛发行 60-OKB 内盘新币</span>
+              <span class="pill emerald">CleanTokenV2 + 链上头像</span>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label>代币名称 (Name)</label>
+                <input class="input" id="launchName" placeholder="例如 Quantum Pulse" value="Quantum Pulse" />
+              </div>
+              <div class="field">
+                <label>代币符号 (Symbol)</label>
+                <input class="input mono" id="launchSymbol" placeholder="例如 QPLS" value="QPLS" />
+              </div>
+              <div class="field full">
+                <label>头像 PNG URL (HTTPS，直接写入 CleanTokenV2.imageUrl())</label>
+                <input class="input mono" id="launchImage" value="https://raw.githubusercontent.com/wosh1xxs/dontblink-sdk/feat/xlayer-quantum-launchpad/packages/dontblink-sdk/assets/xlayer-tokens/qcurve60-avatar.png" />
+              </div>
+              <div class="field full">
+                <label>ERC-7572 Metadata JSON URL (contractURI())</label>
+                <input class="input mono" id="launchUri" value="https://raw.githubusercontent.com/wosh1xxs/dontblink-sdk/feat/xlayer-quantum-launchpad/packages/dontblink-sdk/assets/xlayer-tokens/qcurve60-metadata.json" />
+              </div>
+              <div class="field full">
+                <label>项目简介 (description())</label>
+                <input class="input" id="launchDesc" value="Launched on dontblink X Layer 60-OKB Quantum Bonding Curve — https://dontblink.community" />
+              </div>
+              <div class="field">
+                <label>可选首发自买 OKB (填 0 即纯 0 OKB 发行)</label>
+                <input class="input mono" id="launchFirstBuy" type="number" min="0" step="0.001" value="0" />
+              </div>
+              <div class="field">
+                <label>自定义 Salt (留空自动随机)</label>
+                <input class="input mono" id="launchSalt" placeholder="0x... (bytes32)" />
+              </div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="launchCurve60Token()" style="flex:1;">一键部署 60-OKB 内盘代币 (0 OKB 上链)</button>
+            </div>
+            <div class="status-log" id="launchLog"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Live quoteBuy / quoteSell + 1-Click Trade Box -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>⚡ 内盘实时买卖交易</span>
+              <span class="pill mono">滑点保护 2%</span>
+            </div>
+
+            <div class="tab-row">
+              <button class="tab-btn active buy" id="tabBuy" onclick="setTradeTab('buy')">买入 Buy</button>
+              <button class="tab-btn sell" id="tabSell" onclick="setTradeTab('sell')">卖出 Sell</button>
+            </div>
+
+            <!-- BUY PANEL -->
+            <div id="buyPanel">
+              <div class="field">
+                <label>支付 OKB 数量 (Chain 196 原生 OKB)</label>
+                <input class="input mono" id="buyOkbInput" type="number" min="0" step="0.0001" value="0.001" oninput="updateBuyQuote()" />
+              </div>
+              <div class="presets">
+                <button class="preset-btn" onclick="setBuyPreset('0.0005')">0.0005</button>
+                <button class="preset-btn" onclick="setBuyPreset('0.01')">0.01</button>
+                <button class="preset-btn" onclick="setBuyPreset('0.1')">0.1</button>
+                <button class="preset-btn" onclick="setBuyPreset('1')">1 OKB</button>
+                <button class="preset-btn" onclick="setBuyPreset('10')">10 OKB</button>
+              </div>
+              <div class="quote-box">
+                <div class="quote-row"><span>链上实时报价 (quoteBuy)</span><strong class="mono" style="color:#6EE7B7;" id="qBuyOut">计算中...</strong></div>
+                <div class="quote-row"><span>实际消耗 OKB</span><span class="mono" id="qBuyUsed">-</span></div>
+                <div class="quote-row"><span>内盘手续费 (1% = 0.5% 创建者 + 0.5% 协议)</span><span class="mono" id="qBuyFee">-</span></div>
+                <div class="quote-row"><span>超募自动退款 (refundOkb)</span><span class="mono" id="qBuyRefund">0 OKB</span></div>
+                <div class="quote-row"><span>是否触发 60 OKB 自动毕业</span><span class="mono" id="qBuyGrad">否</span></div>
+              </div>
+              <button class="btn btn-emerald" style="width:100%;padding:12px;" id="execBuyBtn" onclick="executeBuy()">使用 OKX Wallet 买入</button>
+            </div>
+
+            <!-- SELL PANEL -->
+            <div id="sellPanel" class="hidden">
+              <div class="field">
+                <label>卖出代币数量 (<span id="sellSymbolLabel">Q60</span>)</label>
+                <input class="input mono" id="sellTokenInput" type="number" min="0" step="1" value="10000" oninput="updateSellQuote()" />
+              </div>
+              <div class="presets">
+                <button class="preset-btn" onclick="setSellPct(25)">25%</button>
+                <button class="preset-btn" onclick="setSellPct(50)">50%</button>
+                <button class="preset-btn" onclick="setSellPct(75)">75%</button>
+                <button class="preset-btn" onclick="setSellPct(100)">100%</button>
+              </div>
+              <div class="quote-box">
+                <div class="quote-row"><span>预计到手净 OKB (quoteSell)</span><strong class="mono" style="color:#FDA4AF;" id="qSellNet">计算中...</strong></div>
+                <div class="quote-row"><span>税前卖出价值 (grossOkbOut)</span><span class="mono" id="qSellGross">-</span></div>
+                <div class="quote-row"><span>内盘手续费 (1% = 0.5% 创建者 + 0.5% 协议)</span><span class="mono" id="qSellFee">-</span></div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <button class="btn btn-ghost" id="approveSellBtn" onclick="executeApprove()">1. 授权 Approve</button>
+                <button class="btn btn-danger" id="execSellBtn" onclick="executeSell()">2. 确认卖出 Sell</button>
+              </div>
+            </div>
+
+            <div class="status-log" id="tradeLog"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>🔐 Chain 196 核心已验证合约</span>
+              <span class="pill emerald">OKLink + Sourcify</span>
+            </div>
+            <div style="font-size:12px;display:grid;gap:8px;">
+              <div>
+                <div style="color:var(--muted);">QuantumBondingCurve60 (60-OKB 内盘)</div>
+                <a class="mono" href="https://www.oklink.com/x-layer/address/0xeD13220d404Df9CC1964c6D6BA8ebfE3D865cD4E" target="_blank" rel="noopener">0xeD13220d404Df9CC1964c6D6BA8ebfE3D865cD4E ↗</a>
+              </div>
+              <div>
+                <div style="color:var(--muted);">CleanTokenFactoryV2 (链上头像 + ERC-7572)</div>
+                <a class="mono" href="https://www.oklink.com/x-layer/address/0xf51b06330aab7B847Db8AB66d950a9C619C7DE0B" target="_blank" rel="noopener">0xf51b06330aab7B847Db8AB66d950a9C619C7DE0B ↗</a>
+              </div>
+              <div>
+                <div style="color:var(--muted);">QuantumLpVault (永久锁 LP + 0.50% 自动销毁)</div>
+                <a class="mono" href="https://www.oklink.com/x-layer/address/0xC9eDB54BB439E42804242CF5bA2095BdBaFB71dd" target="_blank" rel="noopener">0xC9eDB54BB439E42804242CF5bA2095BdBaFB71dd ↗</a>
+              </div>
+              <div>
+                <div style="color:var(--muted);">QuantumVerifier (ML-DSA-65 原生预编译)</div>
+                <a class="mono" href="https://www.oklink.com/x-layer/address/0x60c7EfEf0d104C762979E902d17F6DED31799CDc" target="_blank" rel="noopener">0x60c7EfEf0d104C762979E902d17F6DED31799CDc ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE B: 0 OKB DIRECT V3 3-TRANCHE CURVE -->
+    <div id="sectionV3Direct" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>⚡ 双模式核心参数对比：60 OKB 内盘募满毕业 vs 0 OKB 直通 V3 阶梯池</span>
+          <span class="pill emerald">100% Ownerless · 0% Token Tax</span>
+        </div>
+        <table class="cmp">
+          <thead>
+            <tr>
+              <th>维度</th>
+              <th>🚀 60 OKB 内盘募满毕业 (QuantumBondingCurve60)</th>
+              <th>⚡ 0 OKB 直通 V3 阶梯池 (GenesisBundleRouterV2)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>发币门槛</td>
+              <td class="mono">0 OKB (仅 Gas ~0.00004 OKB)</td>
+              <td class="mono">0 OKB (或可选混合买盘垫层)</td>
+            </tr>
+            <tr>
+              <td>开盘 FDV → 毕业 FDV</td>
+              <td class="mono">18.75 OKB (~$1.67K) → 300 OKB (~$26.7K) · 16x</td>
+              <td class="mono">直开 300 OKB (~$26.7K) → 24.5x → 2,980x → ∞</td>
+            </tr>
+            <tr>
+              <td>内盘交易费 / 毕业抽水</td>
+              <td class="mono">1.00% (0.50% 创建者 + 0.50% 协议) / <strong>0% 毕业抽水</strong></td>
+              <td class="mono">1.00% Uniswap V3 池费 (50% 自动回购销毁)</td>
+            </tr>
+            <tr>
+              <td>流动性深度与锁仓</td>
+              <td class="mono">60 WOKB + 200M 代币全区间 V3 永久锁仓</td>
+              <td class="mono">3 档单边 V3 阶梯池 + 可选第 4 档买盘垫层永久锁仓</td>
+            </tr>
+            <tr>
+              <td>后量子安全 (ML-DSA-65)</td>
+              <td>可选原生 FIPS-204 印章 + 毕业后护卫 LP 分润流</td>
+              <td>默认强制原生 FIPS-204 印章 + 护卫全部 3~4 个 LP 金库</td>
+            </tr>
+            <tr>
+              <td>Chain 196 主网实盘合约</td>
+              <td><a class="mono" href="https://www.oklink.com/x-layer/address/0xeD13220d404Df9CC1964c6D6BA8ebfE3D865cD4E" target="_blank" rel="noopener">0xeD13220d...D865cD4E ↗</a></td>
+              <td><a class="mono" href="https://www.oklink.com/x-layer/address/0xABb36c1BC1b7Ddac439E68D5FB68538A037671B7" target="_blank" rel="noopener">0xABb36c1B...037671B7 ↗</a></td>
+            </tr>
+            <tr>
+              <td>实盘示范代币 (OKLink 已验证)</td>
+              <td><a class="mono" href="https://www.oklink.com/x-layer/address/0x7d85C6721f8865151E4644Dfb07494feC291F204" target="_blank" rel="noopener">Q60 · 0x7d85C672...C291F204 ↗</a></td>
+              <td><a class="mono" href="https://www.oklink.com/x-layer/address/0x402B10D1d513DcB893Df3aCb1d9B5473c02AF204" target="_blank" rel="noopener">QFOX · 0x402B10D1...c02AF204 ↗</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🛠️ Launch-Kit CLI 一键命令（支持双模式 + 自动 OKLink / Sourcify 验证）</span>
+        </div>
+        <pre class="mono" style="background:#0A0C16;padding:14px;border-radius:12px;border:1px solid var(--border-soft);overflow:auto;font-size:12px;color:#C4B5FD;margin:0;"># 模式 A：60-OKB 内盘募满毕业（ML-DSA-65 封签 + 自动 OKLink &amp; Sourcify 验证）
+node ./3-quantum-launch.mjs --mode curve-60okb --spec ./launch-spec.curve60.example.json --broadcast
+
+# 模式 B：0-OKB 直通 3 档单边 V3 阶梯池（300 OKB FDV 起步 + 自动验证）
+node ./3-quantum-launch.mjs --mode single-sided-curve --spec ./launch-spec.single-sided-0okb.example.json --broadcast
+
+# 独立验证任意新发代币或 QuantumBondingCurve60 合约
+node ./4-verify-oklink.mjs --token 0x7d85C6721f8865151E4644Dfb07494feC291F204 --initial-holder 0xeD13220d404Df9CC1964c6D6BA8ebfE3D865cD4E</pre>
+      </div>
+    </div>
+
+    <footer>
+      <div>dontblink Protocol · X Layer Mainnet (Chain ID 196) · Ownerless &amp; Immutable</div>
+      <div style="display:flex;gap:14px;">
+        <a href="https://dontblink.community" target="_blank" rel="noopener">Website: dontblink.community</a>
+        <a href="https://x.com/dontblink_cto?s=11" target="_blank" rel="noopener">X: @dontblink_cto</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+function injectedWallet() {
+  const lookup = w => w.okxwallet?.ethereum || w.okxwallet || w.ethereum
+  const local = lookup(window)
+  if (local || window.parent === window) return local
+  try {
+    if (window.parent.location.origin === location.origin) return lookup(window.parent)
+  } catch {
+    // Cross-origin frames cannot borrow a wallet.
+  }
+  return null
+}
+    // Pure zero-dependency JSON-RPC + minimal ABI codec for X Layer Mainnet (Chain ID 196)
+    const RPC_URL = 'https://rpc.xlayer.tech';
+    const CHAIN_ID = 196;
+    const CHAIN_ID_HEX = '0xc4';
+    const CURVE60_ADDR = '0xeD13220d404Df9CC1964c6D6BA8ebfE3D865cD4E';
+    const DEFAULT_Q60 = '0x7d85C6721f8865151E4644Dfb07494feC291F204';
+    const OKB_USD_EST = 89.0;
+    const E18 = 10n ** 18n;
+
+    // Verified 4-byte selectors (computed via keccak256)
+    const SEL = {
+      // QuantumBondingCurve60
+      allTokensLength: '0x02a2960c',
+      allTokens: '0x4221d6b2',
+      getCurveDashboard: '0x00000000', // populated dynamically via eth_call fallback or exact selector below
+      quoteBuy: '0x00000000',
+      quoteSell: '0x00000000',
+      buy: '0x00000000',
+      sell: '0x00000000',
+      createCurveToken: '0x00000000',
+      // ERC20 / CleanTokenV2
+      name: '0x06fdde03',
+      symbol: '0x95d89b41',
+      balanceOf: '0x70a08231',
+      allowance: '0xdd62ed3e',
+      approve: '0x095ea7b3',
+      imageUrl: '0x75b238fc',
+      contractURI: '0xe8a3d485',
+      description: '0x7284e416',
+    };
+
+    // Tiny pure-JS Keccak-256 so every ABI selector is 100% self-computed with zero external CDN dependency
+    const KECCAK_RC = [
+      0x0000000000000001n,0x0000000000008082n,0x800000000000808an,0x8000000080008000n,
+      0x000000000000808bn,0x0000000080000001n,0x8000000080008081n,0x8000000000008009n,
+      0x000000000000008an,0x0000000000000088n,0x0000000080008009n,0x000000008000000an,
+      0x000000008000808bn,0x800000000000008bn,0x8000000000008089n,0x8000000000008003n,
+      0x8000000000008002n,0x8000000000000080n,0x000000000000800an,0x800000008000000an,
+      0x8000000080008081n,0x8000000000008080n,0x0000000080000001n,0x8000000080008008n,
+    ];
+    const KECCAK_ROTC = [1,3,6,10,15,21,28,36,45,55,2,14,27,41,56,8,25,43,62,18,39,61,20,44];
+    const KECCAK_PILN = [10,7,11,17,18,3,5,16,8,21,24,4,15,23,19,13,12,2,20,14,22,9,6,1];
+    const M64 = (1n << 64n) - 1n;
+    const rotl64 = (x, s) => ((x << BigInt(s)) | (x >> BigInt(64 - s))) & M64;
+    function keccak256Str(str) {
+      const msg = new TextEncoder().encode(str);
+      const rate = 136;
+      const paddedLen = Math.ceil((msg.length + 1) / rate) * rate;
+      const buf = new Uint8Array(paddedLen);
+      buf.set(msg);
+      buf[msg.length] ^= 0x01;
+      buf[paddedLen - 1] ^= 0x80;
+      const st = new Array(25).fill(0n);
+      for (let off = 0; off < paddedLen; off += rate) {
+        for (let i = 0; i < rate / 8; i++) {
+          let lane = 0n;
+          for (let b = 0; b < 8; b++) lane |= BigInt(buf[off + i * 8 + b]) << BigInt(8 * b);
+          st[i] ^= lane;
+        }
+        for (let r = 0; r < 24; r++) {
+          const bc = new Array(5);
+          for (let i = 0; i < 5; i++) bc[i] = st[i] ^ st[i+5] ^ st[i+10] ^ st[i+15] ^ st[i+20];
+          for (let i = 0; i < 5; i++) {
+            const t = bc[(i + 4) % 5] ^ rotl64(bc[(i + 1) % 5], 1);
+            for (let j = 0; j < 25; j += 5) st[j + i] ^= t;
+          }
+          let t = st[1];
+          for (let i = 0; i < 24; i++) {
+            const j = KECCAK_PILN[i];
+            const tmp = st[j];
+            st[j] = rotl64(t, KECCAK_ROTC[i]);
+            t = tmp;
+          }
+          for (let j = 0; j < 25; j += 5) {
+            const row = [st[j], st[j+1], st[j+2], st[j+3], st[j+4]];
+            for (let i = 0; i < 5; i++) st[j + i] = row[i] ^ ((~row[(i + 1) % 5] & M64) & row[(i + 2) % 5]);
+          }
+          st[0] ^= KECCAK_RC[r];
+        }
+      }
+      let hex = '0x';
+      for (let i = 0; i < 4; i++) {
+        let lane = st[i];
+        for (let b = 0; b < 8; b++) {
+          hex += Number((lane >> BigInt(8 * b)) & 0xffn).toString(16).padStart(2, '0');
+        }
+      }
+      return hex;
+    }
+    const sig4 = (sig) => keccak256Str(sig).slice(0, 10);
+
+    SEL.allTokensLength = sig4('allTokensLength()');
+    SEL.allTokens = sig4('allTokens(uint256)');
+    SEL.getCurveDashboard = sig4('getCurveDashboard(address)');
+    SEL.quoteBuy = sig4('quoteBuy(address,uint256)');
+    SEL.quoteSell = sig4('quoteSell(address,uint256)');
+    SEL.buy = sig4('buy(address,uint256,address)');
+    SEL.sell = sig4('sell(address,uint256,uint256,address)');
+    SEL.createCurveToken = sig4('createCurveToken((string,string,bytes32,(string,string,string),address,uint256,address,bool),bytes,bytes)');
+
+    // ABI Helpers
+    const pad32 = (hexNoPrefix) => hexNoPrefix.padStart(64, '0');
+    const encAddr = (a) => pad32(a.replace(/^0x/i, '').toLowerCase());
+    const encUint = (n) => pad32(BigInt(n).toString(16));
+    const encBytes = (hex) => {
+      const clean = hex.replace(/^0x/i, '');
+      const len = clean.length / 2;
+      const padded = clean.padEnd(Math.ceil(clean.length / 64) * 64, '0');
+      return encUint(len) + padded;
+    };
+    const encStr = (s) => {
+      const bytes = new TextEncoder().encode(s);
+      let hex = '';
+      for (const b of bytes) hex += b.toString(16).padStart(2, '0');
+      return encBytes(hex);
+    };
+    const readWord = (hex, idx) => BigInt('0x' + hex.slice(2 + idx * 64, 2 + (idx + 1) * 64));
+    const readAddr = (hex, idx) => '0x' + hex.slice(2 + idx * 64 + 24, 2 + (idx + 1) * 64);
+    function decodeStringReturn(hex) {
+      if (!hex || hex === '0x' || hex.length < 130) return '';
+      const off = Number(readWord(hex, 0));
+      const len = Number(BigInt('0x' + hex.slice(2 + off * 2, 2 + off * 2 + 64)));
+      const dataHex = hex.slice(2 + off * 2 + 64, 2 + off * 2 + 64 + len * 2);
+      const arr = new Uint8Array(len);
+      for (let i = 0; i < len; i++) arr[i] = parseInt(dataHex.slice(i * 2, i * 2 + 2), 16);
+      return new TextDecoder().decode(arr);
+    }
+
+    async function rpcCall(method, params = []) {
+      const res = await fetch(RPC_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+      });
+      const j = await res.json();
+      if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
+      return j.result;
+    }
+
+    const ethCall = (to, data) => rpcCall('eth_call', [{ to, data }, 'latest']);
+
+    function parseUnits(str, dec = 18) {
+      const clean = String(str || '0').trim();
+      if (!clean || isNaN(Number(clean)) || Number(clean) < 0) return 0n;
+      const [intPart, fracPart = ''] = clean.split('.');
+      const frac = fracPart.slice(0, dec).padEnd(dec, '0');
+      return BigInt(intPart || '0') * (10n ** BigInt(dec)) + BigInt(frac || '0');
+    }
+    function fmtUnits(wei, dp = 4) {
+      const n = Number(BigInt(wei)) / 1e18;
+      if (n === 0) return '0';
+      if (n < 0.0001) return n.toExponential(3);
+      return n.toLocaleString('en-US', { maximumFractionDigits: dp });
+    }
+
+    // App state
+    let currentToken = DEFAULT_Q60;
+    let currentSymbol = 'Q60';
+    let userAddress = null;
+    let userTokenBalanceWei = 0n;
+    let lastBuyQuote = null;
+    let lastSellQuote = null;
+
+    function getWalletProvider() {
+      return injectedWallet();
+    }
+
+    function setLog(id, msg, type = '') {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = 'status-log show ' + type;
+    }
+
+    function setMode(m) {
+      const isCurve = m === 'curve60';
+      document.getElementById('sectionCurve60').classList.toggle('hidden', !isCurve);
+      document.getElementById('sectionV3Direct').classList.toggle('hidden', isCurve);
+      document.getElementById('modeCurve60Btn').classList.toggle('active', isCurve);
+      document.getElementById('modeV3DirectBtn').classList.toggle('active', !isCurve);
+      document.getElementById('modeV3DirectBtn').classList.toggle('v3', !isCurve);
+    }
+
+    function setTradeTab(t) {
+      const isBuy = t === 'buy';
+      document.getElementById('buyPanel').classList.toggle('hidden', !isBuy);
+      document.getElementById('sellPanel').classList.toggle('hidden', isBuy);
+      document.getElementById('tabBuy').classList.toggle('active', isBuy);
+      document.getElementById('tabSell').classList.toggle('active', !isBuy);
+      if (isBuy) updateBuyQuote(); else updateSellQuote();
+    }
+
+    async function connectWallet() {
+      const provider = getWalletProvider();
+      if (!provider) {
+        setLog('tradeLog', '未检测到 OKX Wallet / MetaMask 插件，请安装 OKX Wallet 后刷新重试。', 'err');
+        return;
+      }
+      try {
+        const accounts = await provider.request({ method: 'eth_requestAccounts' });
+        userAddress = accounts[0];
+        try {
+          await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_ID_HEX }] });
+        } catch (swErr) {
+          if (swErr && swErr.code === 4902) {
+            await provider.request({
+              method: 'wallet_addEthereumChain',
+              params: [{
+                chainId: CHAIN_ID_HEX,
+                chainName: 'X Layer Mainnet',
+                nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 },
+                rpcUrls: [RPC_URL],
+                blockExplorerUrls: ['https://www.oklink.com/x-layer'],
+              }],
+            });
+          }
+        }
+        document.getElementById('connectBtn').textContent = userAddress.slice(0, 6) + '…' + userAddress.slice(-4);
+        await refreshUserBalances();
+      } catch (e) {
+        setLog('tradeLog', '钱包连接失败: ' + (e.message || e), 'err');
+      }
+    }
+    document.getElementById('connectBtn').addEventListener('click', connectWallet);
+
+    async function refreshUserBalances() {
+      if (!userAddress) return;
+      try {
+        const [okbHex, tokHex] = await Promise.all([
+          rpcCall('eth_getBalance', [userAddress, 'latest']),
+          ethCall(currentToken, SEL.balanceOf + encAddr(userAddress)),
+        ]);
+        const okbWei = BigInt(okbHex);
+        userTokenBalanceWei = tokHex && tokHex !== '0x' ? BigInt(tokHex) : 0n;
+        document.getElementById('statUserTokenBal').textContent = fmtUnits(userTokenBalanceWei, 2) + ' ' + currentSymbol;
+        document.getElementById('statUserOkbBal').textContent = '钱包 OKB: ' + (Number(okbWei) / 1e18).toFixed(5);
+      } catch (e) {
+        console.warn('balance read err', e);
+      }
+    }
+
+    async function loadDiscoveredTokens() {
+      try {
+        const lenHex = await ethCall(CURVE60_ADDR, SEL.allTokensLength);
+        const len = Number(BigInt(lenHex || '0x0'));
+        const sel = document.getElementById('discoveredTokens');
+        if (len === 0) return;
+        const opts = [];
+        for (let i = Math.max(0, len - 15); i < len; i++) {
+          const addrHex = await ethCall(CURVE60_ADDR, SEL.allTokens + encUint(i));
+          const addr = readAddr(addrHex, 0);
+          const sym = decodeStringReturn(await ethCall(addr, SEL.symbol)) || 'TOKEN';
+          const name = decodeStringReturn(await ethCall(addr, SEL.name)) || '';
+          opts.push({ addr, label: `${sym} · ${name} (${addr.slice(0,6)}…${addr.slice(-4)})` });
+        }
+        sel.replaceChildren(...opts.reverse().map(o => new Option(o.label, o.addr)));
+        sel.value = currentToken.toLowerCase() === DEFAULT_Q60.toLowerCase() ? opts[opts.length - 1].addr : currentToken;
+      } catch (e) {
+        console.warn('discover tokens err', e);
+      }
+    }
+
+    function selectDiscoveredToken(addr) {
+      if (!addr) return;
+      document.getElementById('tokenAddressInput').value = addr;
+      loadCustomToken();
+    }
+
+    function loadCustomToken() {
+      const val = document.getElementById('tokenAddressInput').value.trim();
+      if (!/^0x[0-9a-fA-F]{40}$/.test(val)) {
+        setLog('tradeLog', '请输入合法的 0x 代币地址', 'err');
+        return;
+      }
+      currentToken = val;
+      refreshLiveState();
+    }
+
+    async function refreshLiveState() {
+      try {
+        const blockHex = await rpcCall('eth_blockNumber');
+        document.getElementById('rpcBadge').textContent = `● X Layer 196 #${parseInt(blockHex, 16)}`;
+
+        const [dashHex, nameHex, symHex, imgHex, descHex] = await Promise.all([
+          ethCall(CURVE60_ADDR, SEL.getCurveDashboard + encAddr(currentToken)),
+          ethCall(currentToken, SEL.name),
+          ethCall(currentToken, SEL.symbol),
+          ethCall(currentToken, SEL.imageUrl).catch(() => '0x'),
+          ethCall(currentToken, SEL.description).catch(() => '0x'),
+        ]);
+
+        const name = decodeStringReturn(nameHex) || 'Unknown Token';
+        const symbol = decodeStringReturn(symHex) || 'TKN';
+        const imageUrl = decodeStringReturn(imgHex);
+        const desc = decodeStringReturn(descHex);
+        currentSymbol = symbol;
+
+        document.getElementById('tokenName').textContent = name;
+        document.getElementById('tokenSymbol').textContent = '$' + symbol;
+        document.getElementById('sellSymbolLabel').textContent = symbol;
+        document.getElementById('tokenAddrDisplay').textContent = currentToken;
+        document.getElementById('tokenDesc').textContent = desc;
+        if (imageUrl) document.getElementById('tokenAvatar').src = imageUrl;
+        document.getElementById('oklinkLink').href = `https://www.oklink.com/x-layer/address/${currentToken}`;
+        document.getElementById('sourcifyLink').href = `https://repo.sourcify.dev/196/${currentToken}`;
+
+        // CurveDashboard struct words (22 static slots):
+        // 0:token, 1:creator, 2:creatorFeeRecipient, 3:exists, 4:graduated, 5:pqSealed, 6:pqPubKeyHash,
+        // 7:realOkb, 8:graduationOkb, 9:progressBps, 10:tokensSold, 11:tokensRemaining,
+        // 12:currentPriceWei, 13:currentFdvOkbWei, 14:totalVolumeOkb, 15:tradeCount,
+        // 16:createdAt, 17:graduatedAt, 18:graduatedPool, 19:graduatedFeeTier, 20:lpVault, 21:lpTokenId
+        const exists = readWord(dashHex, 3) === 1n;
+        const graduated = readWord(dashHex, 4) === 1n;
+        const pqSealed = readWord(dashHex, 5) === 1n;
+        const realOkb = readWord(dashHex, 7);
+        const gradOkb = readWord(dashHex, 8);
+        const progressBps = readWord(dashHex, 9);
+        const tokensSold = readWord(dashHex, 10);
+        const currentPriceWei = readWord(dashHex, 12);
+        const currentFdvOkbWei = readWord(dashHex, 13);
+        const totalVol = readWord(dashHex, 14);
+        const tradeCount = readWord(dashHex, 15);
+        const gradPool = readAddr(dashHex, 18);
+        const gradTier = Number(readWord(dashHex, 19));
+
+        document.getElementById('pqBadge').textContent = pqSealed ? '🛡️ ML-DSA-65 Sealed' : '⚡ Standard Launch';
+
+        if (!exists) {
+          document.getElementById('gradStatusLabel').textContent = '⚠️ 该地址尚未在 QuantumBondingCurve60 注册';
+          return;
+        }
+
+        const realOkbNum = Number(realOkb) / 1e18;
+        const gradOkbNum = Number(gradOkb) / 1e18;
+        const pct = Math.min(100, (realOkbNum / gradOkbNum) * 100);
+        const remOkb = Math.max(0, gradOkbNum - realOkbNum);
+
+        document.getElementById('gradStatusLabel').textContent = graduated
+          ? '🎉 已毕业并永久锁仓 Uniswap V3!'
+          : '🔥 内盘募资进度 (0 → 60.00 OKB 自动毕业)';
+        document.getElementById('progressText').textContent = `${realOkbNum.toFixed(5)} / ${gradOkbNum.toFixed(2)} OKB (${pct.toFixed(2)}%)`;
+        document.getElementById('progressBarFill').style.width = Math.max(pct, realOkb > 0n ? 1.5 : 0) + '%';
+        document.getElementById('tokensSoldText').textContent = `已售: ${fmtUnits(tokensSold, 0)} / 800,000,000 (80% 内盘)`;
+        document.getElementById('remainingOkbText').textContent = graduated ? '已迁移至 Uniswap V3 池' : `距自动毕业还需: ${remOkb.toFixed(5)} OKB`;
+
+        const fdvOkb = Number(currentFdvOkbWei) / 1e18;
+        document.getElementById('statFdvOkb').textContent = `${fdvOkb.toFixed(2)} OKB`;
+        document.getElementById('statFdvUsd').textContent = `≈ $${(fdvOkb * OKB_USD_EST).toLocaleString('en-US', { maximumFractionDigits: 0 })} → $26,700`;
+        document.getElementById('statSpotPrice').textContent = (Number(currentPriceWei) / 1e18).toExponential(3);
+        document.getElementById('statVolume').textContent = `${(Number(totalVol) / 1e18).toFixed(5)} OKB`;
+        document.getElementById('statTrades').textContent = `${tradeCount.toString()} 笔交易 · 1% 手续费`;
+        document.getElementById('statGradPool').textContent = graduated ? (gradPool.slice(0, 6) + '…' + gradPool.slice(-4)) : '内盘交易中';
+        document.getElementById('statGradTier').textContent = graduated ? `V3 ${(gradTier / 10000).toFixed(2)}% 档已锁` : '首选 1.00% 费率档';
+
+        await Promise.all([updateBuyQuote(), updateSellQuote(), refreshUserBalances()]);
+      } catch (e) {
+        console.error(e);
+        setLog('tradeLog', '链上状态读取失败: ' + (e.message || e), 'err');
+      }
+    }
+
+    function setBuyPreset(v) {
+      document.getElementById('buyOkbInput').value = v;
+      updateBuyQuote();
+    }
+
+    function setSellPct(pct) {
+      if (userTokenBalanceWei === 0n) return;
+      const amt = (userTokenBalanceWei * BigInt(pct)) / 100n;
+      document.getElementById('sellTokenInput').value = (Number(amt) / 1e18).toFixed(4);
+      updateSellQuote();
+    }
+
+    async function updateBuyQuote() {
+      try {
+        const wei = parseUnits(document.getElementById('buyOkbInput').value, 18);
+        if (wei === 0n) {
+          document.getElementById('qBuyOut').textContent = '0 ' + currentSymbol;
+          lastBuyQuote = null;
+          return;
+        }
+        const res = await ethCall(CURVE60_ADDR, SEL.quoteBuy + encAddr(currentToken) + encUint(wei));
+        const tokensOut = readWord(res, 0);
+        const grossUsed = readWord(res, 1);
+        const feeOkb = readWord(res, 2);
+        const refundOkb = readWord(res, 3);
+        const willGrad = readWord(res, 4) === 1n;
+        lastBuyQuote = { wei, tokensOut, grossUsed, feeOkb, refundOkb, willGrad };
+
+        document.getElementById('qBuyOut').textContent = `${fmtUnits(tokensOut, 2)} ${currentSymbol}`;
+        document.getElementById('qBuyUsed').textContent = `${(Number(grossUsed) / 1e18).toFixed(6)} OKB`;
+        document.getElementById('qBuyFee').textContent = `${(Number(feeOkb) / 1e18).toFixed(6)} OKB`;
+        document.getElementById('qBuyRefund').textContent = `${(Number(refundOkb) / 1e18).toFixed(6)} OKB`;
+        document.getElementById('qBuyGrad').textContent = willGrad ? '🎉 是！本笔直接毕业上 V3' : '否';
+      } catch (e) {
+        document.getElementById('qBuyOut').textContent = '报价暂不可用';
+      }
+    }
+
+    async function updateSellQuote() {
+      try {
+        const tokWei = parseUnits(document.getElementById('sellTokenInput').value, 18);
+        if (tokWei === 0n) {
+          document.getElementById('qSellNet').textContent = '0 OKB';
+          lastSellQuote = null;
+          return;
+        }
+        const res = await ethCall(CURVE60_ADDR, SEL.quoteSell + encAddr(currentToken) + encUint(tokWei));
+        const netOut = readWord(res, 0);
+        const grossOut = readWord(res, 1);
+        const feeOkb = readWord(res, 2);
+        lastSellQuote = { tokWei, netOut, grossOut, feeOkb };
+
+        document.getElementById('qSellNet').textContent = `${(Number(netOut) / 1e18).toFixed(6)} OKB`;
+        document.getElementById('qSellGross').textContent = `${(Number(grossOut) / 1e18).toFixed(6)} OKB`;
+        document.getElementById('qSellFee').textContent = `${(Number(feeOkb) / 1e18).toFixed(6)} OKB`;
+      } catch (e) {
+        document.getElementById('qSellNet').textContent = '报价暂不可用';
+      }
+    }
+
+    async function executeBuy() {
+      if (!userAddress) await connectWallet();
+      if (!userAddress || !lastBuyQuote || lastBuyQuote.tokensOut === 0n) return;
+      const provider = getWalletProvider();
+      const minOut = (lastBuyQuote.tokensOut * 98n) / 100n || 1n;
+      const data = SEL.buy + encAddr(currentToken) + encUint(minOut) + encAddr(userAddress);
+      try {
+        setLog('tradeLog', '正在唤起 OKX Wallet 确认买入交易...');
+        const txHash = await provider.request({
+          method: 'eth_sendTransaction',
+          params: [{ from: userAddress, to: CURVE60_ADDR, value: '0x' + lastBuyQuote.wei.toString(16), data }],
+        });
+        setLog('tradeLog', `买入已广播! tx=${txHash} — 等待上链刷新...`, 'ok');
+        setTimeout(refreshLiveState, 3500);
+      } catch (e) {
+        setLog('tradeLog', '买入取消或失败: ' + (e.message || e), 'err');
+      }
+    }
+
+    async function executeApprove() {
+      if (!userAddress) await connectWallet();
+      if (!userAddress) return;
+      const provider = getWalletProvider();
+      const tokWei = parseUnits(document.getElementById('sellTokenInput').value, 18);
+      if (tokWei === 0n) return;
+      const data = SEL.approve + encAddr(CURVE60_ADDR) + encUint(tokWei);
+      try {
+        setLog('tradeLog', '正在唤起 OKX Wallet 授权代币...');
+        const txHash = await provider.request({
+          method: 'eth_sendTransaction',
+          params: [{ from: userAddress, to: currentToken, data }],
+        });
+        setLog('tradeLog', `Approve 授权已广播! tx=${txHash}`, 'ok');
+      } catch (e) {
+        setLog('tradeLog', '授权失败: ' + (e.message || e), 'err');
+      }
+    }
+
+    async function executeSell() {
+      if (!userAddress) await connectWallet();
+      if (!userAddress || !lastSellQuote || lastSellQuote.netOut === 0n) return;
+      const provider = getWalletProvider();
+      const minOkb = (lastSellQuote.netOut * 98n) / 100n || 1n;
+      const data = SEL.sell + encAddr(currentToken) + encUint(lastSellQuote.tokWei) + encUint(minOkb) + encAddr(userAddress);
+      try {
+        setLog('tradeLog', '正在唤起 OKX Wallet 确认卖出交易...');
+        const txHash = await provider.request({
+          method: 'eth_sendTransaction',
+          params: [{ from: userAddress, to: CURVE60_ADDR, data }],
+        });
+        setLog('tradeLog', `卖出已广播! tx=${txHash} — 等待上链刷新...`, 'ok');
+        setTimeout(refreshLiveState, 3500);
+      } catch (e) {
+        setLog('tradeLog', '卖出取消或失败: ' + (e.message || e), 'err');
+      }
+    }
+
+    // Encode createCurveToken((string name,string symbol,bytes32 salt,(string imageUrl,string contractURI,string description) meta,address creatorFeeRecipient,uint256 minInitialTokensOut,address initialBuyRecipient,bool requireQuantumSeal),bytes,bytes)
+    function encodeCreateCurveTokenCall({ name, symbol, salt, imageUrl, contractURI, description, creatorFeeRecipient, minInitialTokensOut, initialBuyRecipient }) {
+      const metaHeadBytes = 3 * 32;
+      const imgEnc = encStr(imageUrl);
+      const uriEnc = encStr(contractURI);
+      const descEnc = encStr(description);
+      const metaEnc =
+        encUint(metaHeadBytes) +
+        encUint(metaHeadBytes + imgEnc.length / 2) +
+        encUint(metaHeadBytes + imgEnc.length / 2 + uriEnc.length / 2) +
+        imgEnc + uriEnc + descEnc;
+
+      const pHeadBytes = 8 * 32;
+      const nameEnc = encStr(name);
+      const symEnc = encStr(symbol);
+      const pEnc =
+        encUint(pHeadBytes) +
+        encUint(pHeadBytes + nameEnc.length / 2) +
+        pad32(salt.replace(/^0x/i, '')) +
+        encUint(pHeadBytes + nameEnc.length / 2 + symEnc.length / 2) +
+        encAddr(creatorFeeRecipient) +
+        encUint(minInitialTokensOut) +
+        encAddr(initialBuyRecipient) +
+        encUint(0) + // requireQuantumSeal = false (fast wallet launch; use CLI for ML-DSA-65 PQ seal)
+        nameEnc + symEnc + metaEnc;
+
+      const topHeadBytes = 3 * 32;
+      const emptyBytes = encUint(0);
+      return (
+        SEL.createCurveToken +
+        encUint(topHeadBytes) +
+        encUint(topHeadBytes + pEnc.length / 2) +
+        encUint(topHeadBytes + pEnc.length / 2 + emptyBytes.length / 2) +
+        pEnc + emptyBytes + emptyBytes
+      );
+    }
+
+    async function launchCurve60Token() {
+      if (!userAddress) await connectWallet();
+      if (!userAddress) return;
+      const name = document.getElementById('launchName').value.trim();
+      const symbol = document.getElementById('launchSymbol').value.trim();
+      const imageUrl = document.getElementById('launchImage').value.trim();
+      const contractURI = document.getElementById('launchUri').value.trim();
+      const description = document.getElementById('launchDesc').value.trim();
+      const firstBuyWei = parseUnits(document.getElementById('launchFirstBuy').value, 18);
+      let salt = document.getElementById('launchSalt').value.trim();
+      if (!/^0x[0-9a-fA-F]{64}$/.test(salt)) {
+        salt = keccak256Str(`${userAddress}:${name}:${symbol}:${Date.now()}`);
+      }
+      if (!name || !symbol) {
+        setLog('launchLog', '请填写代币名称与符号', 'err');
+        return;
+      }
+      const data = encodeCreateCurveTokenCall({
+        name, symbol, salt, imageUrl, contractURI, description,
+        creatorFeeRecipient: userAddress,
+        minInitialTokensOut: firstBuyWei > 0n ? 1n : 0n,
+        initialBuyRecipient: userAddress,
+      });
+      try {
+        setLog('launchLog', '正在唤起 OKX Wallet 部署 60-OKB 内盘代币...');
+        const txHash = await getWalletProvider().request({
+          method: 'eth_sendTransaction',
+          params: [{ from: userAddress, to: CURVE60_ADDR, value: '0x' + firstBuyWei.toString(16), data }],
+        });
+        setLog('launchLog', `新币部署已广播! tx=${txHash} — 即将自动刷新内盘列表...`, 'ok');
+        setTimeout(() => { loadDiscoveredTokens(); refreshLiveState(); }, 4500);
+      } catch (e) {
+        setLog('launchLog', '部署取消或失败: ' + (e.message || e), 'err');
+      }
+    }
+
+    // Boot live Chain 196 reader immediately!
+    loadDiscoveredTokens();
+    refreshLiveState();
+  </script>
+</body>
+</html>

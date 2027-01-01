@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
+    <title>Quantum Curve 60 &amp; V3 Dual-Mode Launcher · dontblink</title>
+    <meta
+      name="description"
+      content="Explore Q60 and QFOX, compare the 60 OKB bonding curve with direct V3 launches, and check on-chain activity."
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05060B" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:title" content="Quantum Curve 60 &amp; V3 Dual-Mode Launcher · dontblink" />
+    <meta
+      property="og:description"
+      content="Explore Q60 and QFOX, compare the 60 OKB bonding curve with direct V3 launches, and check on-chain activity."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://dontblink.community/banner-card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@dontblink_cto" />
+    <meta name="twitter:title" content="Quantum Curve 60 &amp; V3 Dual-Mode Launcher · dontblink" />
+    <meta
+      name="twitter:description"
+      content="Explore Q60 and QFOX, compare the 60 OKB bonding curve with direct V3 launches, and check on-chain activity."
+    />
+    <meta name="twitter:image" content="https://dontblink.community/banner-card.png" />
+    <script type="module" crossorigin src="/assets/index-D3Ly7der.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DMVHz0u9.css">
+  <meta property="og:url" content="https://dontblink.community/apps/xlayer-quantum" />
+  </head>
+  <body>
+    <!-- 开屏骨架：不等 JS、不等字体、不等网络。浏览器解析到这里就能画出底色 + 顶栏 + 品牌字，
+         React 挂载后这个节点被替换掉。之前是空的 <div id="root">，手机上从点开到第一帧全是白/黑屏，
+         要等 gzip 180KB 的 JS 下完并解析（老板 08-17："h5 开屏也特别慢"）。 -->
+    <style>
+      html { background: #05060b; color-scheme: dark; }
+      body { margin: 0; background: #05060b; }
+      #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #05060b; }
+      #boot .bw {
+        font: 700 clamp(46px, 12.5vw, 138px)/1 'Quicksand', 'Instrument Sans', system-ui, sans-serif;
+        letter-spacing: -0.04em; color: #eceaff; opacity: 0.96;
+      }
+      #boot .bd { display: flex; gap: 6px; }
+      #boot .bd i { width: 6px; height: 6px; border-radius: 50%; background: #7b6cf6; opacity: 0.35; animation: bp 1s ease-in-out infinite; }
+      #boot .bd i:nth-child(2) { animation-delay: 0.15s }
+      #boot .bd i:nth-child(3) { animation-delay: 0.3s }
+      @keyframes bp { 0%, 100% { opacity: 0.25; transform: translateY(0) } 50% { opacity: 1; transform: translateY(-3px) } }
+      @media (prefers-reduced-motion: reduce) { #boot .bd i { animation: none } }
+    </style>
+    <div id="root">
+      <div id="boot">
+        <div class="bw">dontblink</div>
+        <div class="bd"><i></i><i></i><i></i></div>
+      </div>
+    </div>
+    <!-- 榜单/首页的数字都来自这一份同源快照。和 JS 并行下载，React 一挂载就已经在缓存里。 -->
+    <link rel="preload" as="fetch" href="/data/ours.json" crossorigin />
+    <link rel="preconnect" href="https://rpc.mainnet.chain.robinhood.com" crossorigin />
+  </body>
+</html>
