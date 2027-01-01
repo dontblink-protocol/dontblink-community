@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X Layer Quantum Cartoon NFT — 实时链上回购金库看板 (Chain ID 196)</title>
+  <style>
+    :root {
+      --bg: #050814;
+      --bg-card: #0c1226;
+      --bg-card-alt: #101935;
+      --border: #1e2c52;
+      --border-glow: #38f9d7;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38f9d7;
+      --blue: #3b82f6;
+      --indigo: #818cf8;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --emerald: #34d399;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at 18% 0%, rgba(56, 249, 215, 0.09), transparent 42%),
+                  radial-gradient(circle at 85% 10%, rgba(99, 102, 241, 0.12), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding: 18px 22px; background: rgba(12, 18, 38, 0.92);
+      border: 1px solid var(--border); border-radius: 18px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: linear-gradient(135deg, #0b1224, #1e293b);
+      border: 1.5px solid var(--cyan); display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.01em; }
+    .subtitle { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem;
+      background: rgba(56, 249, 215, 0.08); border: 1px solid rgba(56, 249, 215, 0.28);
+      color: var(--cyan); font-family: var(--mono);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--bg-card-alt);
+      color: var(--text); padding: 9px 15px; border-radius: 11px; font-weight: 600;
+      font-size: 0.86rem; transition: all 0.16s ease;
+    }
+    .btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      border: none; color: #04131c;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-danger {
+      background: linear-gradient(135deg, #f43f5e, #fb923c);
+      border: none; color: #1f050b;
+    }
+    .btn-purple {
+      background: linear-gradient(135deg, #6366f1, #38bdf8);
+      border: none; color: #060d20;
+    }
+    .mode-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px; padding: 12px 16px;
+      background: rgba(16, 25, 53, 0.75); border: 1px solid var(--border); border-radius: 14px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab {
+      cursor: pointer; padding: 7px 14px; border-radius: 10px; font-size: 0.84rem; font-weight: 600;
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+    }
+    .tab.active {
+      background: rgba(56, 249, 215, 0.14); border-color: var(--cyan); color: var(--cyan);
+    }
+    .rpc-meta { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); }
+    .grid-kpi {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px 18px; position: relative; overflow: hidden;
+    }
+    .kpi.highlight {
+      border-color: rgba(56, 249, 215, 0.55);
+      background: linear-gradient(160deg, rgba(16, 185, 129, 0.12), rgba(12, 18, 38, 0.96));
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+    .kpi-val {
+      font-family: var(--mono); font-size: 1.5rem; font-weight: 700;
+      margin: 8px 0 4px; color: var(--text); word-break: break-all;
+    }
+    .kpi.highlight .kpi-val { color: var(--cyan); }
+    .kpi-sub { font-size: 0.75rem; color: var(--muted); font-family: var(--mono); }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.7rem;
+      font-weight: 700; font-family: var(--mono);
+    }
+    .badge-up { background: rgba(52, 211, 153, 0.16); color: var(--emerald); }
+    .badge-lock { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+    .badge-pq { background: rgba(129, 140, 248, 0.18); color: var(--indigo); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 1.02rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card p.desc { margin: 0 0 14px; font-size: 0.83rem; color: var(--muted); }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+    input[type="number"], input[type="text"], select {
+      background: #070c1b; border: 1px solid var(--border); color: var(--text);
+      padding: 9px 12px; border-radius: 10px; font-family: var(--mono); font-size: 0.88rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--cyan); }
+    .stat-list { display: grid; gap: 8px; font-size: 0.82rem; }
+    .stat-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 10px; background: rgba(7, 12, 27, 0.72);
+      border: 1px solid rgba(30, 44, 82, 0.65);
+    }
+    .stat-item span:first-child { color: var(--muted); }
+    .stat-item code, .stat-item a {
+      font-family: var(--mono); color: var(--cyan); text-decoration: none; font-size: 0.78rem;
+      word-break: break-all; text-align: right;
+    }
+    .stat-item a:hover { text-decoration: underline; }
+    .slider-group { margin-bottom: 14px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px; }
+    .slider-head strong { font-family: var(--mono); color: var(--cyan); }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+    .calc-result {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px;
+      padding: 12px; border-radius: 12px; background: rgba(56, 249, 215, 0.06);
+      border: 1px solid rgba(56, 249, 215, 0.25); text-align: center;
+    }
+    .calc-result .label { font-size: 0.72rem; color: var(--muted); }
+    .calc-result .val { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; color: var(--cyan); margin-top: 3px; }
+    .status-log {
+      margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-family: var(--mono);
+      font-size: 0.78rem; background: #070b18; border: 1px solid var(--border);
+      color: var(--muted); min-height: 40px; white-space: pre-wrap; word-break: break-all;
+    }
+    .status-log.ok { border-color: rgba(52, 211, 153, 0.5); color: var(--emerald); }
+    .status-log.err { border-color: rgba(251, 113, 133, 0.5); color: var(--rose); }
+    .links-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .link-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+      border-radius: 10px; border: 1px solid var(--border); background: #080e20;
+      color: var(--text); text-decoration: none; font-size: 0.8rem;
+    }
+    .link-chip:hover { border-color: var(--cyan); color: var(--cyan); }
+    footer { text-align: center; margin-top: 22px; font-size: 0.76rem; color: var(--muted); font-family: var(--mono); }
+    @media (max-width: 600px) {
+      .calc-result { grid-template-columns: 1fr; }
+      .kpi-val { font-size: 1.25rem; }
+    }
+  @media(max-width: 700px){body{overflow-wrap:anywhere} div,section,article,header,main,select,button,input{min-width:0;max-width:100%}table.cmp{table-layout:fixed} table.cmp td,table.cmp th{padding:6px 3px} pre{white-space:pre-wrap} .brand{flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+            <rect x="14" y="8" width="36" height="48" rx="18" fill="#0f172a" stroke="#38f9d7" stroke-width="3"/>
+            <circle cx="26" cy="28" r="3.5" fill="#38f9d7"/>
+            <circle cx="38" cy="28" r="3.5" fill="#38f9d7"/>
+            <path d="M25 38 Q32 44 39 38" stroke="#38f9d7" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>X Layer Quantum Cartoon NFT · 链上实时回购金库</h1>
+          <p class="subtitle">10,000 限量 · 0.1 OKB 公平 Mint · 0 团队预留 · 100% 资金入库 · 3% 版税推高底价 · 回购价只升不降 · NIST ML-DSA-65 可选绑定</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="pill"><span class="dot"></span> X Layer Mainnet (196)</span>
+        <a class="btn" href="https://dontblink.community" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">官网</a>
+        <a class="btn" href="https://x.com/dontblink_cto?s=11" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">X @dontblink_cto</a>
+        <button id="btnConnect" class="btn btn-primary">连接 OKX Wallet</button>
+      </div>
+    </header>
+
+    <div class="mode-bar">
+      <div class="tabs">
+        <button id="tabProd" class="tab active" onclick="switchMode('prod')">正式主网合约 (0 / 10,000 Production)</button>
+        <button id="tabCanary" class="tab" onclick="switchMode('canary')">主网实盘闭环验证合约 (Canary 0.10→0.11 OKB)</button>
+      </div>
+      <div class="rpc-meta" id="rpcMeta">RPC: https://rpc.xlayer.tech · 正在读取链上状态...</div>
+    </div>
+
+    <!-- 5 Mandatory Live On-Chain KPI Metrics -->
+    <section class="grid-kpi" aria-label="Vault Live Metrics">
+      <div class="kpi highlight">
+        <div class="kpi-label">
+          <span>当前回购价 (只升不降)</span>
+          <span class="badge badge-up" id="badgeFloorState">LOADING</span>
+        </div>
+        <div class="kpi-val" id="valCurrentPrice">-- OKB</div>
+        <div class="kpi-sub" id="subCurrentPrice">初始底价 0.1000 OKB · 100% 偿付</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label"><span>当前金库余额 (OKB)</span><span class="badge badge-up">ZERO ADMIN</span></div>
+        <div class="kpi-val" id="valVaultBalance">-- OKB</div>
+        <div class="kpi-sub" id="subVaultBalance">无 owner / 无提币后门 / 仅限卖回销毁</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label"><span>历史回购均价 (OKB)</span></div>
+        <div class="kpi-val" id="valAvgPrice">-- OKB</div>
+        <div class="kpi-sub" id="subAvgPrice">累计已兑付回购: -- OKB</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label"><span>已回购并销毁 NFT 数量</span></div>
+        <div class="kpi-val" id="valBurnedCount">--</div>
+        <div class="kpi-sub" id="subSupplyBreakdown">已 Mint: -- / 10,000 · 存世: --</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label"><span>累计 Mint + 3% 版税总流入</span></div>
+        <div class="kpi-val" id="valTotalInflow">-- OKB</div>
+        <div class="kpi-sub" id="subInflowSplit">Mint: -- OKB | 版税: -- OKB</div>
+      </div>
+    </section>
+
+    <!-- Wallet Actions + On-Chain Contract Transparency -->
+    <section class="grid-2">
+      <div class="card">
+        <h2>
+          <span>一键链上交互 (OKX Wallet / EVM)</span>
+          <span class="badge badge-pq" id="walletBadge">未连接钱包</span>
+        </h2>
+        <p class="desc">所有交易直接与 X Layer 主网 (Chain ID 196) 不可变合约交互。无中心化后端，Mint 资金 100% 原子级直达回购金库。</p>
+
+        <div class="stat-list" style="margin-bottom:14px;">
+          <div class="stat-item">
+            <span>当前钱包已 Mint 配额 (上限 2 个)</span>
+            <code id="walletQuota">-- / 2 (持有 -- 个 NFT)</code>
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-primary" onclick="doMint(1)">0.1 OKB Mint 1 个</button>
+          <button class="btn btn-primary" onclick="doMint(2)">0.2 OKB Mint 2 个 (上限)</button>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;">
+
+        <div class="row">
+          <input type="number" id="inputBurnTokenId" min="1" max="10000" placeholder="输入 NFT Token ID (如 1)" style="flex:1;min-width:160px;" />
+          <button class="btn btn-danger" onclick="doSellAndBurn()">按当前回购价卖回销毁</button>
+        </div>
+
+        <div class="row">
+          <input type="number" id="inputSbtTokenId" min="1" max="10000" placeholder="已绑定 ML-DSA-65 的 Token ID" style="flex:1;min-width:160px;" />
+          <button class="btn btn-purple" onclick="doClaimSbt()">免费领取量子护盾 SBT</button>
+        </div>
+
+        <div id="txStatus" class="status-log">就绪：点击右上角「连接 OKX Wallet」自动切换至 X Layer Mainnet (196)。</div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>链上合约透明校验 & 抗量子护盾状态</span>
+          <span class="badge badge-pq" id="pqCountBadge">ML-DSA-65 已绑定: --</span>
+        </h2>
+        <p class="desc">所有合约由确定性 CREATE2 部署，0 SELFDESTRUCT / 0 DELEGATECALL / 0 管理员提币接口。金库余额可通过任意区块浏览器独立核验。</p>
+
+        <div class="stat-list">
+          <div class="stat-item">
+            <span>XLayerQuantumCartoonNFT (ERC-721 + 2981)</span>
+            <a id="linkNft" target="_blank" rel="noopener">--</a>
+          </div>
+          <div class="stat-item">
+            <span>QuantumNftBuybackVault (0 Admin 金库)</span>
+            <a id="linkVault" target="_blank" rel="noopener">--</a>
+          </div>
+          <div class="stat-item">
+            <span>QuantumShieldSBT (ERC-5192 灵魂绑定)</span>
+            <a id="linkSbt" target="_blank" rel="noopener">--</a>
+          </div>
+          <div class="stat-item">
+            <span>X Layer 原生 ML-DSA-65 预编译</span>
+            <a href="https://www.oklink.com/xlayer/address/0x786C617965720000000000000000000000000100" target="_blank" rel="noopener">0x786C61796572...0100</a>
+          </div>
+          <div class="stat-item">
+            <span>Mint 窗口 / 盲盒开图 / SBT 铸造数</span>
+            <code id="extraState">加载中...</code>
+          </div>
+        </div>
+
+        <div class="links-row">
+          <a id="btnOkxMarket" class="link-chip" target="_blank" rel="noopener">前往 OKX NFT 市场查看合集 ↗</a>
+          <a id="btnOklinkVault" class="link-chip" target="_blank" rel="noopener">在 OKLink 核验金库余额 ↗</a>
+          <button class="link-chip" style="cursor:pointer;" onclick="refreshDashboard()">立即刷新链上数据 ↻</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Monotonic Floor-Price Ratchet Calculator -->
+    <section class="card">
+      <h2>
+        <span>回购底价「只升不降」飞轮模拟器 (Floor Ratchet Simulator)</span>
+        <span class="badge badge-up">数学证明：销毁永不拉低底价</span>
+      </h2>
+      <p class="desc">假设 10,000 个 NFT 全部以 0.1 OKB 铸造完成（初始金库 1,000 OKB），调整二级市场累计交易额（3% 强制版税全额入金库）与累计回购销毁比例，实时测算剩余存世 NFT 的刚性回购底价。</p>
+
+      <div class="slider-group">
+        <div class="slider-head">
+          <span>二级市场累计成交额 (OKB) — 3% 版税全额流入金库</span>
+          <strong id="simVolLabel">50,000 OKB (+1,500 OKB 版税)</strong>
+        </div>
+        <input type="range" id="simVol" min="0" max="500000" step="1000" value="50000" oninput="updateSimulator()" />
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-head">
+          <span>累计已卖回销毁比例 (Burned Supply %)</span>
+          <strong id="simBurnLabel">40% (已销毁 4,000 个 · 存世 6,000 个)</strong>
+        </div>
+        <input type="range" id="simBurn" min="0" max="95" step="1" value="40" oninput="updateSimulator()" />
+      </div>
+
+      <div class="calc-result">
+        <div>
+          <div class="label">模拟净留存金库余额</div>
+          <div class="val" id="simVault">2,100.00 OKB</div>
+        </div>
+        <div>
+          <div class="label">最新只升不降回购底价</div>
+          <div class="val" id="simFloor">0.3500 OKB</div>
+        </div>
+        <div>
+          <div class="label">相对 0.1 OKB Mint 刚性溢价</div>
+          <div class="val" id="simGain">+250.0% (3.50x)</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      X Layer Mainnet (Chain ID 196) · Live JSON-RPC Direct Read (Every 6s) · No Centralized Indexer Required
+    </footer>
+  </div>
+
+  <script>
+function injectedWallet() {
+  const lookup = w => w.okxwallet?.ethereum || w.okxwallet || w.ethereum
+  const local = lookup(window)
+  if (local || window.parent === window) return local
+  try {
+    if (window.parent.location.origin === location.origin) return lookup(window.parent)
+  } catch {
+    // Cross-origin frames cannot borrow a wallet.
+  }
+  return null
+}
+    const RPC_URL = 'https://rpc.xlayer.tech';
+    const CHAIN_ID_HEX = '0xc4'; // 196
+    const MINT_PRICE_WEI = 100000000000000000n; // 0.1 OKB
+
+    // Live deployed X Layer Mainnet (Chain ID 196) contract addresses
+    const DEPLOYMENTS = {
+      prod: {
+        label: 'Official Production (0 / 10,000)',
+        nft: '0x5084a3d97F4Eeb19C3cee9cDEcd5ff34BFfB20CB',
+        vault: '0xd5C058D0a783Cba2f98A0f054170180BB4197BDe',
+        sbt: '0x469dc827e2da2D512da36362b61B73274776a7a4'
+      },
+      canary: {
+        label: 'Live Canary Proof (0.10 → 0.11 OKB Ratchet + Burn)',
+        nft: '0xB06cF968Ddb5EaaeBfF5474B7d33f2174C5e88E5',
+        vault: '0x19Bf4a8963753b2f9C2981b6EBE433c1E153AD32',
+        sbt: '0xc072814aD6F385a5447F9A327e1D2bdcC26A81Ff'
+      }
+    };
+
+    // Exact compiled Solidity 0.8.26 function selectors
+    const SEL = {
+      getVaultDashboard: '0xe46bad56',
+      mint: '0xa0712d68',
+      sellAndBurn: '0xf6197acf',
+      claimQuantumShield: '0x3a32d021',
+      mintedBy: '0x3cef28d2',
+      balanceOf: '0x70a08231',
+      isQuantumProtected: '0xda4c2724',
+      totalClaimed: '0xd54ad2a1',
+      revealed: '0x51830227'
+    };
+
+    let currentMode = 'prod';
+    let connectedAddress = null;
+    let lastBuybackPriceWei = MINT_PRICE_WEI;
+
+    function padUint256(val) {
+      return BigInt(val).toString(16).padStart(64, '0');
+    }
+
+    function padAddress(addr) {
+      return addr.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+    }
+
+    function formatOkb(weiBigInt, decimals = 4) {
+      const neg = weiBigInt < 0n;
+      const v = neg ? -weiBigInt : weiBigInt;
+      const whole = v / 1000000000000000000n;
+      const frac = (v % 1000000000000000000n).toString().padStart(18, '0').slice(0, decimals);
+      return `${neg ? '-' : ''}${whole.toString()}.${frac}`;
+    }
+
+    function shortAddr(a) {
+      if (!a || a.length < 12) return a || '--';
+      return `${a.slice(0, 8)}...${a.slice(-6)}`;
+    }
+
+    async function rpcCall(method, params) {
+      const res = await fetch(RPC_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params })
+      });
+      const json = await res.json();
+      if (json.error) throw new Error(json.error.message || JSON.stringify(json.error));
+      return json.result;
+    }
+
+    function decodeWords(hex) {
+      const clean = (hex || '0x').replace(/^0x/, '');
+      const words = [];
+      for (let i = 0; i + 64 <= clean.length; i += 64) {
+        words.push(BigInt('0x' + clean.slice(i, i + 64)));
+      }
+      return words;
+    }
+
+    function activeAddrs() {
+      return DEPLOYMENTS[currentMode];
+    }
+
+    function setLog(msg, cls = '') {
+      const el = document.getElementById('txStatus');
+      el.className = `status-log ${cls}`;
+      el.textContent = msg;
+    }
+
+    function updateAddressLinks() {
+      const d = activeAddrs();
+      const setLink = (id, addr) => {
+        const el = document.getElementById(id);
+        el.textContent = shortAddr(addr);
+        el.title = addr;
+        el.href = `https://www.oklink.com/xlayer/address/${addr}`;
+      };
+      setLink('linkNft', d.nft);
+      setLink('linkVault', d.vault);
+      setLink('linkSbt', d.sbt);
+      document.getElementById('btnOkxMarket').href =
+        `https://www.okx.com/web3/marketplace/nft/collection/xlayer/${d.nft}`;
+      document.getElementById('btnOklinkVault').href =
+        `https://www.oklink.com/xlayer/address/${d.vault}`;
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.getElementById('tabProd').classList.toggle('active', mode === 'prod');
+      document.getElementById('tabCanary').classList.toggle('active', mode === 'canary');
+      updateAddressLinks();
+      refreshDashboard();
+    }
+
+    async function refreshDashboard() {
+      const d = activeAddrs();
+      const t0 = performance.now();
+      try {
+        const [blockHex, dashHex, sbtCountHex, revealedHex] = await Promise.all([
+          rpcCall('eth_blockNumber', []),
+          rpcCall('eth_call', [{ to: d.vault, data: SEL.getVaultDashboard }, 'latest']),
+          rpcCall('eth_call', [{ to: d.sbt, data: SEL.totalClaimed }, 'latest']),
+          rpcCall('eth_call', [{ to: d.nft, data: SEL.revealed }, 'latest'])
+        ]);
+        const ms = Math.round(performance.now() - t0);
+        const blockNum = parseInt(blockHex, 16);
+        const w = decodeWords(dashHex);
+        if (w.length < 12) throw new Error('Invalid getVaultDashboard() response');
+
+        const [
+          vaultBalanceWei,
+          currentBuybackPriceWei,
+          historicalAvgBuybackPriceWei,
+          burnedNftCount,
+          cumulativeInflowWei,
+          totalMintRevenueWei,
+          totalRoyaltyRevenueWei,
+          totalBuybackPaidWei,
+          mintedNftCount,
+          aliveNftCount,
+          mintFinalizedWord,
+          quantumBoundNftCount
+        ] = w;
+        const mintFinalized = mintFinalizedWord !== 0n;
+        const sbtClaimed = decodeWords(sbtCountHex)[0] || 0n;
+        const isRevealed = (decodeWords(revealedHex)[0] || 0n) !== 0n;
+
+        lastBuybackPriceWei = currentBuybackPriceWei;
+
+        document.getElementById('valCurrentPrice').textContent = `${formatOkb(currentBuybackPriceWei, 6)} OKB`;
+        document.getElementById('valVaultBalance').textContent = `${formatOkb(vaultBalanceWei, 6)} OKB`;
+        document.getElementById('valAvgPrice').textContent =
+          burnedNftCount > 0n ? `${formatOkb(historicalAvgBuybackPriceWei, 6)} OKB` : '暂无销毁记录';
+        document.getElementById('subAvgPrice').textContent =
+          `累计已兑付回购: ${formatOkb(totalBuybackPaidWei, 6)} OKB`;
+
+        document.getElementById('valBurnedCount').textContent = `${burnedNftCount.toString()} 个`;
+        document.getElementById('subSupplyBreakdown').textContent =
+          `已 Mint: ${mintedNftCount.toString()} / 10,000 · 存世: ${aliveNftCount.toString()}`;
+
+        document.getElementById('valTotalInflow').textContent = `${formatOkb(cumulativeInflowWei, 6)} OKB`;
+        document.getElementById('subInflowSplit').textContent =
+          `Mint: ${formatOkb(totalMintRevenueWei, 4)} OKB | 版税: ${formatOkb(totalRoyaltyRevenueWei, 4)} OKB`;
+
+        const badge = document.getElementById('badgeFloorState');
+        if (mintFinalized) {
+          badge.textContent = '版税抬价飞轮已激活';
+          badge.className = 'badge badge-up';
+          document.getElementById('subCurrentPrice').textContent =
+            'Mint 已结束 · 每笔 3% 版税即时推高回购底价 (只升不降)';
+        } else {
+          badge.textContent = 'Mint 进行中 · 防套利锁定 0.1';
+          badge.className = 'badge badge-lock';
+          document.getElementById('subCurrentPrice').textContent =
+            '防套利机制：Mint 期间固定 0.1 OKB 回购，版税 100% 留存待抬价';
+        }
+
+        document.getElementById('pqCountBadge').textContent =
+          `ML-DSA-65 已绑定: ${quantumBoundNftCount.toString()}`;
+        document.getElementById('extraState').textContent =
+          `${mintFinalized ? 'Mint已结束' : 'Mint开放中'} | ${isRevealed ? '已开图' : '盲盒胶囊'} | SBT已领: ${sbtClaimed.toString()}`;
+        document.getElementById('rpcMeta').textContent =
+          `RPC: ${RPC_URL} · Block #${blockNum.toLocaleString()} · ${ms}ms · 每6秒自动刷新`;
+
+        if (connectedAddress) {
+          await refreshWalletState();
+        }
+      } catch (err) {
+        document.getElementById('rpcMeta').textContent = `RPC 读取异常: ${err.message}`;
+      }
+    }
+
+    function getProvider() {
+      return injectedWallet();
+    }
+
+    async function ensureXLayerNetwork(provider) {
+      const chainId = await provider.request({ method: 'eth_chainId' });
+      if (chainId && chainId.toLowerCase() === CHAIN_ID_HEX) return;
+      try {
+        await provider.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: CHAIN_ID_HEX }]
+        });
+      } catch (switchErr) {
+        if (switchErr.code === 4902) {
+          await provider.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: CHAIN_ID_HEX,
+              chainName: 'X Layer Mainnet',
+              nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 },
+              rpcUrls: [RPC_URL],
+              blockExplorerUrls: ['https://www.oklink.com/xlayer']
+            }]
+          });
+        } else {
+          throw switchErr;
+        }
+      }
+    }
+
+    async function connectWallet() {
+      const provider = getProvider();
+      if (!provider) {
+        setLog('未检测到 OKX Wallet / EVM 钱包插件，请先在浏览器或 OKX App 中打开本页面。', 'err');
+        return;
+      }
+      try {
+        const accounts = await provider.request({ method: 'eth_requestAccounts' });
+        connectedAddress = accounts[0];
+        await ensureXLayerNetwork(provider);
+        document.getElementById('btnConnect').textContent = shortAddr(connectedAddress);
+        document.getElementById('walletBadge').textContent =
+          window.okxwallet ? `OKX Wallet · ${shortAddr(connectedAddress)}` : shortAddr(connectedAddress);
+        setLog(`已连接钱包 ${connectedAddress} (X Layer Mainnet 196)`, 'ok');
+        await refreshWalletState();
+      } catch (err) {
+        setLog(`连接钱包失败: ${err.message}`, 'err');
+      }
+    }
+
+    async function refreshWalletState() {
+      if (!connectedAddress) return;
+      const d = activeAddrs();
+      try {
+        const [mHex, bHex] = await Promise.all([
+          rpcCall('eth_call', [{ to: d.nft, data: SEL.mintedBy + padAddress(connectedAddress) }, 'latest']),
+          rpcCall('eth_call', [{ to: d.nft, data: SEL.balanceOf + padAddress(connectedAddress) }, 'latest'])
+        ]);
+        const minted = decodeWords(mHex)[0] || 0n;
+        const bal = decodeWords(bHex)[0] || 0n;
+        document.getElementById('walletQuota').textContent = `${minted.toString()} / 2 (当前持有 ${bal.toString()} 个 NFT)`;
+      } catch {}
+    }
+
+    async function doMint(qty) {
+      const provider = getProvider();
+      if (!provider || !connectedAddress) {
+        await connectWallet();
+        if (!connectedAddress) return;
+      }
+      try {
+        await ensureXLayerNetwork(provider);
+        const valueWei = MINT_PRICE_WEI * BigInt(qty);
+        const data = SEL.mint + padUint256(qty);
+        setLog(`正在唤起 OKX Wallet 发送 Mint(${qty}) 交易 (${formatOkb(valueWei, 2)} OKB)...`);
+        const txHash = await provider.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: connectedAddress,
+            to: activeAddrs().nft,
+            value: '0x' + valueWei.toString(16),
+            data
+          }]
+        });
+        setLog(`Mint 交易已广播！TxHash: ${txHash}\nOKLink: https://www.oklink.com/xlayer/tx/${txHash}`, 'ok');
+        setTimeout(refreshDashboard, 3500);
+      } catch (err) {
+        setLog(`Mint 失败: ${err.message}`, 'err');
+      }
+    }
+
+    async function doSellAndBurn() {
+      const tokenId = Number(document.getElementById('inputBurnTokenId').value);
+      if (!Number.isInteger(tokenId) || tokenId < 1 || tokenId > 10000) {
+        setLog('请输入有效的 NFT Token ID (1 ~ 10000)。', 'err');
+        return;
+      }
+      const provider = getProvider();
+      if (!provider || !connectedAddress) {
+        await connectWallet();
+        if (!connectedAddress) return;
+      }
+      try {
+        await ensureXLayerNetwork(provider);
+        const data = SEL.sellAndBurn + padUint256(tokenId) + padUint256(lastBuybackPriceWei);
+        setLog(`正在唤起钱包执行 sellAndBurn(#${tokenId})，最低兑付保护 ${formatOkb(lastBuybackPriceWei, 6)} OKB...`);
+        const txHash = await provider.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: connectedAddress,
+            to: activeAddrs().vault,
+            value: '0x0',
+            data
+          }]
+        });
+        setLog(`卖回销毁交易已广播！NFT #${tokenId} 销毁后 OKB 将即时到账。\nTxHash: ${txHash}`, 'ok');
+        setTimeout(refreshDashboard, 3500);
+      } catch (err) {
+        setLog(`卖回销毁失败: ${err.message}`, 'err');
+      }
+    }
+
+    async function doClaimSbt() {
+      const tokenId = Number(document.getElementById('inputSbtTokenId').value);
+      if (!Number.isInteger(tokenId) || tokenId < 1 || tokenId > 10000) {
+        setLog('请输入已绑定 ML-DSA-65 的 NFT Token ID (1 ~ 10000)。', 'err');
+        return;
+      }
+      const provider = getProvider();
+      if (!provider || !connectedAddress) {
+        await connectWallet();
+        if (!connectedAddress) return;
+      }
+      try {
+        await ensureXLayerNetwork(provider);
+        const pqHex = await rpcCall('eth_call', [{
+          to: activeAddrs().nft,
+          data: SEL.isQuantumProtected + padUint256(tokenId)
+        }, 'latest']);
+        const isBound = (decodeWords(pqHex)[0] || 0n) !== 0n;
+        if (!isBound) {
+          setLog(`NFT #${tokenId} 尚未绑定 NIST ML-DSA-65 抗量子公钥，请先调用 bindQuantumKey() 后再免费领取 SBT。`, 'err');
+          return;
+        }
+        const data = SEL.claimQuantumShield + padUint256(tokenId);
+        setLog(`正在免费领取量子护盾 SBT #${tokenId} (0 OKB，仅 Gas)...`);
+        const txHash = await provider.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: connectedAddress,
+            to: activeAddrs().sbt,
+            value: '0x0',
+            data
+          }]
+        });
+        setLog(`量子护盾 SBT 领取交易已广播！TxHash: ${txHash}`, 'ok');
+        setTimeout(refreshDashboard, 3500);
+      } catch (err) {
+        setLog(`领取 SBT 失败: ${err.message}`, 'err');
+      }
+    }
+
+    function updateSimulator() {
+      const vol = Number(document.getElementById('simVol').value);
+      const burnPct = Number(document.getElementById('simBurn').value);
+      const royalty = vol * 0.03;
+      const burned = Math.round((10000 * burnPct) / 100);
+      const alive = 10000 - burned;
+      // Conservative simulation: burned NFTs exited at 0.10 OKB avg prior to full royalty accumulation
+      const mintPool = 1000.0;
+      const paidForEarlyBurns = burned * 0.1;
+      const netVault = mintPool - paidForEarlyBurns + royalty;
+      const floor = netVault / alive;
+      const gainPct = ((floor - 0.1) / 0.1) * 100;
+      const mult = floor / 0.1;
+
+      document.getElementById('simVolLabel').textContent =
+        `${vol.toLocaleString()} OKB (+${royalty.toLocaleString()} OKB 版税)`;
+      document.getElementById('simBurnLabel').textContent =
+        `${burnPct}% (已销毁 ${burned.toLocaleString()} 个 · 存世 ${alive.toLocaleString()} 个)`;
+      document.getElementById('simVault').textContent = `${netVault.toFixed(2)} OKB`;
+      document.getElementById('simFloor').textContent = `${floor.toFixed(4)} OKB`;
+      document.getElementById('simGain').textContent = `+${gainPct.toFixed(1)}% (${mult.toFixed(2)}x)`;
+    }
+
+    document.getElementById('btnConnect').addEventListener('click', connectWallet);
+    updateAddressLinks();
+    updateSimulator();
+    refreshDashboard();
+    setInterval(refreshDashboard, 6000);
+  </script>
+</body>
+</html>
